@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="משחקי תקשורת" />
+  <meta name="theme-color" content="#0ea5e9" />
+  <title>משחקי תקשורת — ספריית משחקים לילדים</title>
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="catalog-body">
+  <div class="container">
+    <header class="site-header">
+      <div class="brand">
+        <img src="icon.svg" alt="" class="brand-icon" />
+        <div>
+          <h1 class="brand-title">משחקי תקשורת</h1>
+          <p class="brand-subtitle">אוסף משחקים טיפוליים וחינוכיים מותאם לאייפד</p>
+        </div>
+      </div>
+      <div class="games-counter" id="games-counter" aria-live="polite">
+        🎮 <span>טוען משחקים...</span>
+      </div>
+    </header>
+
+    <section class="controls-panel" aria-label="חיפוש וסינון משחקים">
+      <div class="search-wrap">
+        <span class="search-icon" aria-hidden="true">🔍</span>
+        <input
+          type="search"
+          id="search-input"
+          class="search-input"
+          placeholder="חיפוש משחק לפי שם, נושא או גיל..."
+          aria-label="חיפוש משחק"
+          autocomplete="off"
+        />
+        <button
+          type="button"
+          id="search-clear"
+          class="search-clear"
+          aria-label="נקה חיפוש"
+          hidden
+        >✕</button>
+      </div>
+
+      <div class="filters-bar" id="filters-bar" role="group" aria-label="סינון לפי קטגוריה"></div>
+    </section>
+
+    <main>
+      <div class="games-grid" id="games-grid"></div>
+
+      <div class="empty-state" id="empty-state" hidden>
+        <div class="empty-emoji" aria-hidden="true">🔎</div>
+        <h2 class="empty-title">לא נמצאו משחקים תואמים</h2>
+        <p class="empty-desc">אפשר לנקות את החיפוש או לבחור קטגוריה אחרת.</p>
+        <button type="button" class="btn-reset" id="btn-reset-filters">הצג את כל המשחקים</button>
+      </div>
+    </main>
+  </div>
+
+  <script src="games.js"></script>
+  <script>
+    (function () {
+      const FAVORITES_KEY = 'comm_games_favorites';
+      const games = Array.isArray(window.GAMES) ? window.GAMES : [];
+
+      const state = {
+        search: '',
+        category: 'all', // 'all' | 'favorites' | category name
+        favorites: loadFavorites()
+      };
+
+      const elSearch = document.getElementById('search-input');
+      const elSearchClear = document.getElementById('search-clear');
+      const elFilters = document.getElementById('filters-bar');
+      const elGrid = document.getElementById('games-grid');
+      const elEmpty = document.getElementById('empty-state');
+      const elCounter = document.getElementById('games-counter');
+      const elResetBtn = document.getElementById('btn-reset-filters');
+
+      function loadFavorites() {
+        try {
+          const raw = localStorage.getItem(FAVORITES_KEY);
+          const parsed = raw ? JSON.parse(raw) : [];
+          return new Set(Array.isArray(parsed) ? parsed : []);
+        } catch (err) {
+          return new Set();
+        }
+      }
+
+      function saveFavorites() {
+        try {
+          localStorage.setItem(FAVORITES_KEY, JSON.stringify(Array.from(state.favorites)));
+        } catch (err) {
+          // Ignore storage errors (e.g., Safari Private Browsing)
+        }
+      }
+
+      function toggleFavorite(gameId) {
+        if (state.favorites.has(gameId)) {
+          state.favorites.delete(gameId);
+        } else {
+          state.favorites.add(gameId);
+        }
+        saveFavorites();
+        renderFilters();
+        renderGames();
+      }
+
+      function getCategories() {
+        const seen = new Set();
+        games.forEach((game) => {
+          if (game.category) seen.add(game.category);
+        });
+        return Array.from(seen);
+      }
+
+      function createFilterPill(label, value, extraClass) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'filter-pill' + (extraClass ? ' ' + extraClass : '');
+        if (state.category === value) {
+          btn.classList.add('is-active');
+        }
+        btn.textContent = label;
+        btn.addEventListener('click', () => {
+          state.category = value;
+          renderFilters();
+          renderGames();
+        });
+        return btn;
+      }
+
+      function renderFilters() {
+        elFilters.innerHTML = '';
+        elFilters.appendChild(createFilterPill(`הכל (${games.length})`, 'all'));
+
+        const favCount = games.filter((g) => state.favorites.has(g.id)).length;
+        elFilters.appendChild(createFilterPill(`מועדפים ⭐ (${favCount})`, 'favorites', 'is-favorites'));
+
+        getCategories().forEach((cat) => {
+          elFilters.appendChild(createFilterPill(cat, cat));
+        });
+      }
+
+      function matchesFilters(game) {
+        if (state.category === 'favorites' && !state.favorites.has(game.id)) {
+          return false;
+        }
+        if (state.category !== 'all' && state.category !== 'favorites' && game.category !== state.category) {
+          return false;
+        }
+
+        const q = state.search.trim().toLowerCase();
+        if (!q) return true;
+
+        const haystack = [
+          game.title,
+          game.subtitle,
+          game.category,
+          game.age,
+          ...(Array.isArray(game.tags) ? game.tags : [])
+        ]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase();
+
+        return haystack.includes(q);
+      }
+
+      function openGame(gameId) {
+        window.location.href = `play.html?id=${encodeURIComponent(gameId)}`;
+      }
+
+      function createGameCard(game) {
+        const card = document.createElement('article');
+        card.className = 'game-card';
+        card.setAttribute('tabindex', '0');
+        card.setAttribute('role', 'link');
+        card.setAttribute('aria-label', `פתח את המשחק ${game.title}`);
+
+        card.addEventListener('click', () => openGame(game.id));
+        card.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            openGame(game.id);
+          }
+        });
+
+        // Banner
+        const banner = document.createElement('div');
+        banner.className = 'card-banner';
+        banner.style.background = game.bgGradient || 'linear-gradient(135deg, #e0f2fe 0%, #fef3c7 100%)';
+
+        if (game.thumbnail) {
+          const img = document.createElement('img');
+          img.className = 'card-thumb';
+          img.src = game.thumbnail;
+          img.alt = game.title;
+          banner.appendChild(img);
+        } else {
+          const emoji = document.createElement('span');
+          emoji.className = 'card-emoji';
+          emoji.setAttribute('aria-hidden', 'true');
+          emoji.textContent = game.icon || '🎮';
+          banner.appendChild(emoji);
+        }
+
+        if (game.age) {
+          const ageBadge = document.createElement('span');
+          ageBadge.className = 'card-age-badge';
+          ageBadge.textContent = game.age;
+          banner.appendChild(ageBadge);
+        }
+
+        const isFav = state.favorites.has(game.id);
+        const favBtn = document.createElement('button');
+        favBtn.type = 'button';
+        favBtn.className = 'card-fav-btn' + (isFav ? ' is-fav' : '');
+        favBtn.setAttribute('aria-label', isFav ? 'הסר ממועדפים' : 'הוסף למועדפים');
+        favBtn.setAttribute('aria-pressed', String(isFav));
+        favBtn.textContent = isFav ? '★' : '☆';
+        favBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          toggleFavorite(game.id);
+        });
+        favBtn.addEventListener('keydown', (e) => e.stopPropagation());
+        banner.appendChild(favBtn);
+
+        card.appendChild(banner);
+
+        // Body
+        const body = document.createElement('div');
+        body.className = 'card-body';
+
+        if (game.category) {
+          const cat = document.createElement('span');
+          cat.className = 'card-category';
+          cat.textContent = game.category;
+          body.appendChild(cat);
+        }
+
+        const title = document.createElement('h2');
+        title.className = 'card-title';
+        title.textContent = game.title;
+        body.appendChild(title);
+
+        if (game.subtitle) {
+          const sub = document.createElement('p');
+          sub.className = 'card-subtitle';
+          sub.textContent = game.subtitle;
+          body.appendChild(sub);
+        }
+
+        if (Array.isArray(game.tags) && game.tags.length > 0) {
+          const tagsWrap = document.createElement('div');
+          tagsWrap.className = 'card-tags';
+          game.tags.forEach((tagText) => {
+            const chip = document.createElement('span');
+            chip.className = 'tag-chip';
+            chip.textContent = tagText;
+            tagsWrap.appendChild(chip);
+          });
+          body.appendChild(tagsWrap);
+        }
+
+        const footer = document.createElement('div');
+        footer.className = 'card-footer';
+        const playPill = document.createElement('span');
+        playPill.className = 'play-pill';
+        playPill.textContent = '▶ למשחק';
+        footer.appendChild(playPill);
+        body.appendChild(footer);
+
+        card.appendChild(body);
+        return card;
+      }
+
+      function updateCounter(filteredCount) {
+        if (games.length === 0) {
+          elCounter.textContent = '🎮 עדיין אין משחקים';
+          return;
+        }
+        if (filteredCount === games.length) {
+          elCounter.textContent = games.length === 1 ? '🎮 משחק אחד באוסף' : `🎮 ${games.length} משחקים באוסף`;
+        } else {
+          elCounter.textContent = `🎮 מוצגים ${filteredCount} מתוך ${games.length} משחקים`;
+        }
+      }
+
+      function renderGames() {
+        const filtered = games.filter(matchesFilters);
+        elGrid.innerHTML = '';
+
+        updateCounter(filtered.length);
+
+        if (filtered.length === 0) {
+          elEmpty.hidden = false;
+          return;
+        }
+
+        elEmpty.hidden = true;
+        filtered.forEach((game) => {
+          elGrid.appendChild(createGameCard(game));
+        });
+      }
+
+      elSearch.addEventListener('input', () => {
+        state.search = elSearch.value;
+        elSearchClear.hidden = state.search.length === 0;
+        renderGames();
+      });
+
+      elSearchClear.addEventListener('click', () => {
+        elSearch.value = '';
+        state.search = '';
+        elSearchClear.hidden = true;
+        renderGames();
+        elSearch.focus();
+      });
+
+      elResetBtn.addEventListener('click', () => {
+        elSearch.value = '';
+        state.search = '';
+        state.category = 'all';
+        elSearchClear.hidden = true;
+        renderFilters();
+        renderGames();
+      });
+
+      renderFilters();
+      renderGames();
+    })();
+  </script>
+</body>
+</html>

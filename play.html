@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="משחקי תקשורת" />
+  <meta name="theme-color" content="#0ea5e9" />
+  <title>משחקי תקשורת</title>
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="player-body">
+  <header class="player-topbar" id="player-topbar">
+    <a href="index.html" class="player-btn player-btn-back" aria-label="חזרה לכל המשחקים">
+      <span aria-hidden="true">➜</span>
+      <span>כל המשחקים</span>
+    </a>
+
+    <div class="player-title-wrap">
+      <span id="player-icon" aria-hidden="true">🎮</span>
+      <span id="player-title" class="player-title-text">טוען משחק...</span>
+    </div>
+
+    <div class="player-actions">
+      <button type="button" id="btn-restart" class="player-btn" aria-label="התחל משחק מחדש">
+        <span aria-hidden="true">↺</span>
+        <span class="player-btn-label">התחל מחדש</span>
+      </button>
+      <button type="button" id="btn-kid-mode" class="player-btn" aria-label="הסתר סרגל למצב ילד">
+        <span aria-hidden="true">⛶</span>
+        <span class="player-btn-label">הסתר סרגל</span>
+      </button>
+    </div>
+  </header>
+
+  <button
+    type="button"
+    id="btn-restore-bar"
+    class="kid-restore-btn"
+    aria-label="הצג סרגל ניווט"
+    title="הצג סרגל"
+  >☰</button>
+
+  <iframe
+    id="game-frame"
+    class="game-frame"
+    title="אזור המשחק"
+    allow="autoplay; fullscreen"
+  ></iframe>
+
+  <main id="player-error" class="player-error" hidden>
+    <div class="player-error-card">
+      <div class="empty-emoji" aria-hidden="true">🧩</div>
+      <h1>המשחק לא נמצא</h1>
+      <p>ייתכן שהקישור שגוי או שהמשחק הוסר מהרשימה.</p>
+      <a href="index.html" class="btn-home-link">חזרה לכל המשחקים</a>
+    </div>
+  </main>
+
+  <script src="games.js"></script>
+  <script>
+    (function () {
+      const games = Array.isArray(window.GAMES) ? window.GAMES : [];
+      const params = new URLSearchParams(window.location.search);
+      const gameId = params.get('id');
+      const game = games.find((g) => g.id === gameId);
+
+      const elTitle = document.getElementById('player-title');
+      const elIcon = document.getElementById('player-icon');
+      const elFrame = document.getElementById('game-frame');
+      const elError = document.getElementById('player-error');
+      const elRestart = document.getElementById('btn-restart');
+      const elKidMode = document.getElementById('btn-kid-mode');
+      const elRestore = document.getElementById('btn-restore-bar');
+
+      if (!game || !game.file) {
+        elTitle.textContent = 'המשחק לא נמצא';
+        elFrame.hidden = true;
+        elRestart.hidden = true;
+        elKidMode.hidden = true;
+        elError.hidden = false;
+        return;
+      }
+
+      document.title = `${game.title} — משחקי תקשורת`;
+      elTitle.textContent = game.title;
+      elIcon.textContent = game.icon || '🎮';
+      elFrame.title = game.title;
+      elFrame.src = game.file;
+
+      elRestart.addEventListener('click', () => {
+        elFrame.src = game.file;
+      });
+
+      elKidMode.addEventListener('click', () => {
+        document.body.classList.add('kid-mode');
+      });
+
+      elRestore.addEventListener('click', () => {
+        document.body.classList.remove('kid-mode');
+      });
+    })();
+  </script>
+</body>
+</html>
