@@ -1,0 +1,1132 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>גיבורי הפתרונות! — משחק מיומנויות חברתיות לגיל 5</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;600;700;800;900&family=Varela+Round&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-cream: #FFFDF5;
+      --card-white: #FFFFFF;
+      --sun-yellow: #FFD166;
+      --coral: #FF7B54;
+      --mint: #06D6A0;
+      --sky: #118AB2;
+      --navy: #1E3A5F;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Varela Round', 'Heebo', 'Inter', system-ui, sans-serif;
+      background: radial-gradient(circle at 15% 15%, #FFF4D2 0%, transparent 45%),
+                  radial-gradient(circle at 85% 85%, #DCF7EE 0%, transparent 45%),
+                  linear-gradient(180deg, #FFFDF5 0%, #F4FAFF 100%);
+      color: var(--navy);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.92) translateY(10px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    @keyframes wobble {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px) rotate(-1deg); }
+      40% { transform: translateX(8px) rotate(1deg); }
+      60% { transform: translateX(-6px) rotate(-0.5deg); }
+      80% { transform: translateX(6px) rotate(0.5deg); }
+    }
+
+    @keyframes pulseSoft {
+      0%, 100% { transform: scale(1); box-shadow: 0 8px 20px rgba(255, 123, 84, 0.35); }
+      50% { transform: scale(1.03); box-shadow: 0 12px 26px rgba(255, 123, 84, 0.48); }
+    }
+
+    @keyframes breatheBubble {
+      0%, 100% { transform: scale(0.72); background: radial-gradient(circle, #A8E6CF, #56C596); }
+      50% { transform: scale(1.18); background: radial-gradient(circle, #90E0EF, #00B4D8); }
+    }
+
+    .animate-float {
+      animation: floatSlow 3.2s ease-in-out infinite;
+    }
+
+    .animate-pop {
+      animation: popIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .animate-wobble {
+      animation: wobble 0.45s ease-in-out;
+    }
+
+    .animate-pulse-cta {
+      animation: pulseSoft 2.2s ease-in-out infinite;
+    }
+
+    .breathe-circle {
+      animation: breatheBubble 8s ease-in-out infinite;
+    }
+
+    .choice-card {
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease, opacity 0.2s ease;
+    }
+
+    .choice-card:hover:not(:disabled) {
+      transform: translateY(-3px);
+      box-shadow: 0 10px 22px rgba(30, 58, 95, 0.12);
+    }
+
+    .choice-card:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .kid-shadow {
+      box-shadow: 0 10px 30px rgba(30, 58, 95, 0.08), 0 2px 6px rgba(30, 58, 95, 0.04);
+    }
+
+    .scenario-img-frame {
+      box-shadow: 0 8px 20px rgba(30, 58, 95, 0.10);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b-2 border-amber-100">
+    <div class="max-w-4xl mx-auto px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2">
+      <button id="homeBtn" type="button" class="flex items-center gap-2 text-right group focus:outline-none">
+        <span class="text-2xl sm:text-3xl transition-transform group-hover:scale-110" id="headerAvatar">🦁</span>
+        <div class="leading-tight">
+          <div class="font-extrabold text-base sm:text-lg text-slate-800">גיבורי הפתרונות!</div>
+          <div class="text-xs text-slate-500 hidden sm:block">פותרים בעיות בחוכמה ובחיוך</div>
+        </div>
+      </button>
+
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <!-- Star Counter -->
+        <div id="starCounterWrap" class="hidden items-center gap-1 bg-amber-100 text-amber-800 border-2 border-amber-300 px-2.5 py-1 rounded-full font-extrabold text-sm sm:text-base" aria-label="כוכבים שנאספו">
+          <span>⭐</span>
+          <span id="starCountText">0</span>
+        </div>
+
+        <!-- Calm Breathing Button -->
+        <button id="breathingBtn" type="button" title="פינת נשימת הרגעה" class="flex items-center gap-1 bg-sky-100 hover:bg-sky-200 text-sky-800 border-2 border-sky-200 px-2.5 py-1.5 rounded-full font-bold text-xs sm:text-sm transition">
+          <span>🌬️</span>
+          <span class="hidden sm:inline">נשימה</span>
+        </button>
+
+        <!-- Sound Effects Toggle -->
+        <button id="soundBtn" type="button" title="צלילים" class="flex items-center justify-center w-9 h-9 bg-amber-50 hover:bg-amber-100 text-amber-800 border-2 border-amber-200 rounded-full text-base transition" aria-label="הפעלה או השתקה של צלילים">
+          <span id="soundIcon">🔊</span>
+        </button>
+
+        <!-- Parent Guide Button -->
+        <button id="parentGuideBtn" type="button" title="מדריך להורים וגננות" class="flex items-center gap-1 bg-purple-100 hover:bg-purple-200 text-purple-800 border-2 border-purple-200 px-2.5 py-1.5 rounded-full font-bold text-xs sm:text-sm transition">
+          <span>👨‍👩‍👧</span>
+          <span class="hidden sm:inline">להורים</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 w-full max-w-4xl mx-auto px-3 sm:px-5 py-4 sm:py-6 flex flex-col justify-center">
+
+    <!-- SCREEN 1: WELCOME -->
+    <section id="welcomeScreen" class="animate-pop">
+      <div class="bg-white rounded-3xl border-4 border-amber-200 kid-shadow p-4 sm:p-6 text-center">
+        <div class="inline-flex items-center gap-2 bg-amber-100 text-amber-800 px-3.5 py-1 rounded-full font-bold text-xs sm:text-sm mb-2.5">
+          <span>✨</span>
+          <span>משחק מיומנויות חברתיות לגיל 5</span>
+        </div>
+
+        <h1 class="text-3xl sm:text-4xl font-black text-slate-800 mb-2 leading-tight">
+          שלום גיבור הפתרונות! 🌟
+        </h1>
+        <p class="text-sm sm:text-lg text-slate-600 max-w-xl mx-auto mb-4 leading-relaxed">
+          בגן ובחצר קורות לפעמים תקלות קטנות. בוא נחשוב יחד איך לפתור כל בעיה ברוגע, בחוכמה ובחברות — ונראה מה קורה אחרי כל בחירה!
+        </p>
+
+        <!-- Hero Preview Illustration -->
+        <div class="max-w-xs sm:max-w-sm mx-auto mb-4 rounded-2xl overflow-hidden border-4 border-sky-100 scenario-img-frame">
+          <img src="images/pitron-beayot/img-01.jpg" alt="ילדים בגן פותרים בעיה יחד" class="w-full h-auto block">
+        </div>
+
+        <!-- Avatar Picker -->
+        <div class="mb-5">
+          <p class="font-extrabold text-slate-700 text-sm sm:text-base mb-2.5">בחר את החבר שילווה אותך במשחק:</p>
+          <div id="heroPicker" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 max-w-lg mx-auto">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+
+        <!-- Start Button -->
+        <button id="startGameBtn" type="button" class="animate-pulse-cta inline-flex items-center justify-center gap-3 bg-gradient-to-l from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-black text-xl sm:text-2xl px-9 py-3.5 rounded-full border-4 border-white shadow-lg transition cursor-pointer">
+          <span>בואו נשחק!</span>
+          <span class="text-2xl">🚀</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- SCREEN 2: GAMEPLAY -->
+    <section id="gameScreen" class="hidden">
+      <!-- Progress Path -->
+      <div class="mb-4 bg-white/90 rounded-2xl border-2 border-amber-100 px-3 sm:px-5 py-3 kid-shadow">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <span class="text-xs sm:text-sm font-extrabold text-slate-600" id="stepLabel">שלב 1 מתוך 6</span>
+          <span class="text-xs sm:text-sm font-bold text-sky-700" id="superpowerPreview">כוח-על: לנגב ולפתור ברוגע</span>
+        </div>
+        <div id="progressDots" class="grid grid-cols-6 gap-2">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+
+      <!-- Scenario Card -->
+      <div id="scenarioCard" class="bg-white rounded-3xl border-4 border-sky-200 kid-shadow p-4 sm:p-6 animate-pop">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-center mb-5">
+          <!-- Illustration -->
+          <div class="md:col-span-6">
+            <div class="rounded-2xl overflow-hidden border-4 border-amber-100 scenario-img-frame bg-amber-50">
+              <img id="scenarioImage" src="" alt="איור התרחיש" class="w-full h-auto block">
+            </div>
+          </div>
+
+          <!-- Situation Text -->
+          <div class="md:col-span-6 flex flex-col justify-center text-right">
+            <div class="inline-flex items-center gap-2 self-start bg-sky-100 text-sky-800 font-extrabold text-xs sm:text-sm px-3 py-1 rounded-full mb-2.5">
+              <span id="scenarioBadgeEmoji">💧</span>
+              <span id="scenarioTitle">המים שנשפכו על הציור</span>
+            </div>
+
+            <h2 id="scenarioSituation" class="text-xl sm:text-2xl font-black text-slate-800 leading-snug mb-3">
+              ציירתי ציור יפה, ופתאום חבר שפך לי מים על הדף בטעות!
+            </h2>
+
+            <p id="scenarioQuestion" class="text-base sm:text-lg font-bold text-orange-600">
+              מה כדאי לי לעשות?
+            </p>
+          </div>
+        </div>
+
+        <!-- Choices Grid -->
+        <div class="border-t-2 border-dashed border-slate-100 pt-4">
+          <div id="choicesContainer" class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+
+        <!-- Outcome & Feedback Banner with After-Choice Illustration -->
+        <div id="feedbackBox" class="hidden mt-5 rounded-3xl border-4 p-4 sm:p-5 animate-pop">
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-5 items-center">
+            <!-- Outcome Illustration -->
+            <div class="md:col-span-5">
+              <div class="relative rounded-2xl overflow-hidden border-4 border-white shadow-md bg-white">
+                <span id="outcomeBadge" class="absolute top-2 right-2 px-2.5 py-0.5 rounded-full text-xs font-black shadow-sm">מה קרה אחרי הבחירה?</span>
+                <img id="feedbackOutcomeImage" src="" alt="מה קרה אחרי הבחירה" class="w-full h-auto block">
+              </div>
+            </div>
+
+            <!-- Outcome Text & Next Button -->
+            <div class="md:col-span-7 flex flex-col justify-center text-right">
+              <div class="flex items-center gap-2 mb-1.5">
+                <span id="feedbackIcon" class="text-3xl shrink-0">🌟</span>
+                <h3 id="feedbackTitle" class="text-lg sm:text-2xl font-black"></h3>
+              </div>
+
+              <div id="feedbackOutcomeCaption" class="inline-block self-start bg-white/80 px-3 py-1 rounded-xl font-extrabold text-sm sm:text-base mb-2 border border-black/5"></div>
+
+              <p id="feedbackMessage" class="text-sm sm:text-base font-semibold leading-relaxed mb-3"></p>
+
+              <div class="flex flex-wrap items-center justify-between gap-3 mt-1">
+                <div id="feedbackStars" class="flex items-center gap-1 text-2xl"></div>
+                <button id="nextStepBtn" type="button" class="hidden items-center gap-2 bg-emerald-500 hover:bg-emerald-600 active:scale-95 text-white font-black text-base sm:text-lg px-6 py-3 rounded-full shadow-md transition">
+                  <span id="nextStepLabel">לשלב הבא!</span>
+                  <span>⬅️</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 3: CELEBRATION -->
+    <section id="celebrationScreen" class="hidden animate-pop">
+      <div class="bg-white rounded-3xl border-4 border-amber-300 kid-shadow p-6 sm:p-9 text-center">
+        <div class="text-6xl sm:text-7xl mb-3 animate-float" id="trophyAvatar">🏆</div>
+        <div class="inline-flex items-center gap-2 bg-emerald-100 text-emerald-800 font-extrabold text-sm px-4 py-1.5 rounded-full mb-3">
+          <span>🎉</span>
+          <span>כל הכבוד! סיימת את כל השלבים!</span>
+        </div>
+
+        <h2 class="text-3xl sm:text-4xl font-black text-slate-800 mb-2">
+          אתה גיבור הפתרונות! 🌟
+        </h2>
+        <p class="text-base sm:text-lg text-slate-600 mb-5" id="celebrationSummary">
+          אספת 18 כוכבים ולמדת איך לפתור בעיות ברוגע ובחברות!
+        </p>
+
+        <!-- Certificate Badge Box -->
+        <div class="bg-gradient-to-br from-amber-50 to-sky-50 rounded-2xl border-4 border-dashed border-amber-300 p-5 mb-6 max-w-2xl mx-auto">
+          <div class="font-black text-amber-800 text-lg mb-3">🏅 כוחות-העל החברתיים שלמדת היום:</div>
+          <div id="superpowersList" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-right">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-center gap-3">
+          <button id="playAgainBtn" type="button" class="inline-flex items-center gap-2 bg-gradient-to-l from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-black text-lg sm:text-xl px-8 py-3.5 rounded-full shadow-lg transition">
+            <span>🔄</span>
+            <span>שחק שוב!</span>
+          </button>
+          <button id="celebrateConfettiBtn" type="button" class="inline-flex items-center gap-2 bg-sky-100 hover:bg-sky-200 text-sky-800 font-extrabold text-base sm:text-lg px-6 py-3.5 rounded-full border-2 border-sky-200 transition">
+            <span>🎊</span>
+            <span>עוד קונפטי!</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MODAL 1: CALM BREATHING CORNER -->
+  <div id="breathingModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl border-4 border-sky-200 max-w-md w-full p-6 text-center kid-shadow animate-pop">
+      <div class="flex items-center justify-between mb-3">
+        <span class="font-black text-lg text-sky-800">🌬️ פינת נשימת ההרגעה</span>
+        <button id="closeBreathingBtn" type="button" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 font-black text-slate-600">✕</button>
+      </div>
+      <p class="text-slate-600 text-sm sm:text-base mb-5">
+        כשמרגישים כעס או תסכול, עוצרים רגע ונושמים כמו בלון גדול!
+      </p>
+
+      <div class="h-48 flex items-center justify-center mb-4">
+        <div class="breathe-circle w-32 h-32 rounded-full flex items-center justify-center text-white font-black text-lg shadow-lg">
+          <span id="breathePrompt">שואפים... 🎈</span>
+        </div>
+      </div>
+
+      <button id="doneBreathingBtn" type="button" class="bg-sky-500 hover:bg-sky-600 text-white font-extrabold px-6 py-2.5 rounded-full shadow transition">
+        אני רגוע ומוכן! 😊
+      </button>
+    </div>
+  </div>
+
+  <!-- MODAL 2: PARENT / TEACHER GUIDE -->
+  <div id="parentModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl border-4 border-purple-200 max-w-lg w-full max-h-[88vh] overflow-y-auto p-6 text-right kid-shadow animate-pop">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-black text-xl text-purple-900">👨‍👩‍👧 מדריך קצר להורים ולגננות</h3>
+        <button id="closeParentBtn" type="button" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 font-black text-slate-600">✕</button>
+      </div>
+
+      <div class="space-y-3 text-sm sm:text-base text-slate-700 leading-relaxed mb-5">
+        <p><strong>איך לשחק יחד?</strong> שבו ליד הילד/ה, התבוננו באיור ושאלו קודם: <em>"מה קרה כאן? איך הילד מרגיש?"</em> ואז בחרו יחד אפשרות וראו באיור התוצאה מה קורה בעקבותיה.</p>
+        <p><strong>שני סוגי פתרונות יעילים:</strong> בכל שלב יש פתרון עצמאי רגוע (3 כוכבים ⭐) וגם פתרון טוב של פנייה למבוגר (2 כוכבים ⭐). אם הילד בוחר בתגובה כועסת, הוא רואה באיור למה זה לא פתר את הבעיה ומוזמן לנסות שוב.</p>
+        <p><strong>טיפ לחיים האמיתיים:</strong> השתמשו בכפתור <strong>"🌬️ נשימה"</strong> גם ברגעי תסכול אמיתיים בבית.</p>
+      </div>
+
+      <div class="border-t-2 border-purple-100 pt-4">
+        <div class="font-extrabold text-purple-900 text-sm mb-2.5">קפיצה מהירה לתרחיש מסוים:</div>
+        <div id="quickJumpList" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const HEROES = [
+      { id: 'lion', name: 'אריה אמיץ', emoji: '🦁', bg: 'bg-amber-50 border-amber-300' },
+      { id: 'bear', name: 'דובון חכם', emoji: '🐻', bg: 'bg-orange-50 border-orange-300' },
+      { id: 'fox', name: 'שועל חביב', emoji: '🦊', bg: 'bg-rose-50 border-rose-300' },
+      { id: 'bunny', name: 'ארנבונת שמחה', emoji: '🐰', bg: 'bg-sky-50 border-sky-300' }
+    ];
+
+    const SCENARIOS = [
+      {
+        id: 'water',
+        title: 'המים שנשפכו על הציור',
+        badgeEmoji: '💧',
+        situation: 'ציירתי ציור יפה, ופתאום חבר שפך לי מים על הדף בטעות!',
+        question: 'מה כדאי לי לעשות?',
+        image: 'images/pitron-beayot/img-01.jpg',
+        superpower: 'לנגב ולפתור ברוגע',
+        superpowerEmoji: '🧻',
+        options: [
+          {
+            id: 'water_angry',
+            type: 'try_again',
+            stars: 0,
+            emoji: '😠',
+            text: 'אני אכעס ואצעק על החבר',
+            outcomeCaption: 'הדף שלי נשאר רטוב ורבתי עם החבר',
+            outcomeImage: 'images/pitron-beayot/img-02.jpg',
+            feedbackTitle: 'רגע, בוא נראה מה קרה...',
+            feedback: 'צעקות לא מייבשות את הדף, ועכשיו שנינו כועסים ועצובים. בוא ננסה פתרון רגוע יותר!'
+          },
+          {
+            id: 'water_wipe',
+            type: 'champion',
+            stars: 3,
+            emoji: '🧻',
+            text: 'אני אנסה לנגב במגבת ואקח דף חדש',
+            outcomeCaption: 'השולחן והדף התייבשו ונשארנו חברים!',
+            outcomeImage: 'images/pitron-beayot/img-03.jpg',
+            feedbackTitle: 'אלוף הפתרונות!',
+            feedback: 'כל הכבוד! ניגבת את המים ברוגע, השולחן יבש, ויש לך דף נקי וחדש לצייר עליו!'
+          },
+          {
+            id: 'water_teacher',
+            type: 'good',
+            stars: 2,
+            emoji: '👩‍🏫',
+            text: 'אני אגיד לגננת ואבקש עזרה לנגב',
+            outcomeCaption: 'הגננת באה ועוזרת לנו לנגב!',
+            outcomeImage: 'images/pitron-beayot/img-04.jpg',
+            feedbackTitle: 'פתרון טוב ורגוע!',
+            feedback: 'יופי! הגננת עוזרת לנגב את המים ברוגע, ואף אחד לא רב. אפשר גם לנסות לנגב יחד!'
+          }
+        ]
+      },
+      {
+        id: 'tower',
+        title: 'מגדל הקוביות שנפל',
+        badgeEmoji: '🧱',
+        situation: 'בניתי מגדל גבוה מקוביות, וחבר עבר ליד בטעות והפיל אותו!',
+        question: 'מה כדאי לי לעשות?',
+        image: 'images/pitron-beayot/img-05.jpg',
+        superpower: 'לבנות מחדש ביחד',
+        superpowerEmoji: '🤝',
+        options: [
+          {
+            id: 'tower_push',
+            type: 'try_again',
+            stars: 0,
+            emoji: '😤',
+            text: 'אני אדחוף את החבר ואזרוק קוביות',
+            outcomeCaption: 'הקוביות נשארו מפוזרות והחבר נפגע',
+            outcomeImage: 'images/pitron-beayot/img-06.jpg',
+            feedbackTitle: 'אופס, תראה מה קרה...',
+            feedback: 'המגדל לא נבנה מחדש, החבר עצוב ואף אחד לא משחק. בוא נבחר פתרון נעים יותר!'
+          },
+          {
+            id: 'tower_rebuild',
+            type: 'champion',
+            stars: 3,
+            emoji: '🤝',
+            text: 'אקח נשימה ואציע: "בוא נבנה ביחד מחדש!"',
+            outcomeCaption: 'בנינו יחד מגדל עוד יותר גבוה!',
+            outcomeImage: 'images/pitron-beayot/img-07.jpg',
+            feedbackTitle: 'אלוף הפתרונות!',
+            feedback: 'איזה לב גדול! נרגעת, סלחת לחבר, ועכשיו שניכם נהנים ובונים מגדל מדהים יחד!'
+          },
+          {
+            id: 'tower_teacher',
+            type: 'good',
+            stars: 2,
+            emoji: '👩‍🏫',
+            text: 'אני אספר לגננת שהמגדל שלי נפל',
+            outcomeCaption: 'הגננת עוזרת לנו לדבר ולהתחיל לבנות',
+            outcomeImage: 'images/pitron-beayot/img-08.jpg',
+            feedbackTitle: 'פתרון רגוע וטוב!',
+            feedback: 'כל הכבוד שבחרת לדבר במקום לדחוף! הגננת עוזרת לכם להירגע ולבנות מחדש.'
+          }
+        ]
+      },
+      {
+        id: 'car',
+        title: 'המכונית האדומה',
+        badgeEmoji: '🚗',
+        situation: 'אני משחק במכונית האדומה, וחבר רוצה לשחק בה בדיוק עכשיו!',
+        question: 'מה כדאי לי לעשות?',
+        image: 'images/pitron-beayot/img-09.jpg',
+        superpower: 'לשתף ולקבוע תורות',
+        superpowerEmoji: '🚗',
+        options: [
+          {
+            id: 'car_grab',
+            type: 'try_again',
+            stars: 0,
+            emoji: '😡',
+            text: 'אני אחטוף חזק ואצעק "זה רק שלי!"',
+            outcomeCaption: 'שנינו מושכים ורבים, ואי אפשר לשחק',
+            outcomeImage: 'images/pitron-beayot/img-10.jpg',
+            feedbackTitle: 'רגע, תראה מה קרה...',
+            feedback: 'כשמושכים וצועקים שני החברים כועסים ואף אחד לא נהנה מהמכונית. בוא ננסה במילים נעימות!'
+          },
+          {
+            id: 'car_turns',
+            type: 'champion',
+            stars: 3,
+            emoji: '🚗',
+            text: 'אגיד בחיוך: "עכשיו תורי, ועוד רגע אתן לך"',
+            outcomeCaption: 'אנחנו משחקים יחד בשמחה ובתורות!',
+            outcomeImage: 'images/pitron-beayot/img-11.jpg',
+            feedbackTitle: 'אלוף הפתרונות!',
+            feedback: 'מדהים! השתמשת במילים נעימות, הצעת תור הוגן, ושניכם משחקים בכיף במכונית!'
+          },
+          {
+            id: 'car_teacher',
+            type: 'good',
+            stars: 2,
+            emoji: '⏳',
+            text: 'אבקש מהגננת שתעזור לנו לקבוע תורות',
+            outcomeCaption: 'הגננת מביאה שעון חול וקובעת תורות',
+            outcomeImage: 'images/pitron-beayot/img-12.jpg',
+            feedbackTitle: 'פתרון חכם!',
+            feedback: 'יופי! עם שעון החול של הגננת כל אחד יודע מתי תורו ואין מריבות.'
+          }
+        ]
+      },
+      {
+        id: 'ball',
+        title: 'משחק הכדור בחצר',
+        badgeEmoji: '⚽',
+        situation: 'חברים משחקים בכדור בחצר, ואני מאוד רוצה לשחק איתם!',
+        question: 'מה כדאי לי לעשות?',
+        image: 'images/pitron-beayot/img-13.jpg',
+        superpower: 'לבקש יפה להצטרף',
+        superpowerEmoji: '😊',
+        options: [
+          {
+            id: 'ball_snatch',
+            type: 'try_again',
+            stars: 0,
+            emoji: '🏃',
+            text: 'אני ארוץ ואחטוף להם את הכדור',
+            outcomeCaption: 'החברים כועסים והמשחק נעצר',
+            outcomeImage: 'images/pitron-beayot/img-14.jpg',
+            feedbackTitle: 'אופס, תראה מה קרה...',
+            feedback: 'כשחוטפים את הכדור החברים מתעצבנים ולא רוצים לשחק. מה כדאי להגיד להם במקום?'
+          },
+          {
+            id: 'ball_ask',
+            type: 'champion',
+            stars: 3,
+            emoji: '😊',
+            text: 'אגש ואשאל בחיוך: "אפשר לשחק איתכם?"',
+            outcomeCaption: 'שלושתנו משחקים בכדור וצוחקים יחד!',
+            outcomeImage: 'images/pitron-beayot/img-15.jpg',
+            feedbackTitle: 'אלוף הפתרונות!',
+            feedback: 'איזה אומץ ונימוס! כששואלים יפה ובחיוך, החברים שמחים להזמין אותך למעגל!'
+          },
+          {
+            id: 'ball_teacher',
+            type: 'good',
+            stars: 2,
+            emoji: '👩‍🏫',
+            text: 'אבקש מהגננת לעזור לי להצטרף אליהם',
+            outcomeCaption: 'הגננת עוזרת לי והחברים מנופפים לי לשלום!',
+            outcomeImage: 'images/pitron-beayot/img-16.jpg',
+            feedbackTitle: 'פתרון טוב!',
+            feedback: 'כל הכבוד! כשקצת מתביישים, הגננת עוזרת לנו להתחבר לחברים בחיוך.'
+          }
+        ]
+      },
+      {
+        id: 'swing',
+        title: 'התור לנדנדה',
+        badgeEmoji: '🌈',
+        situation: 'אני ממש רוצה להתנדנד בנדנדה, אבל חברה כבר מתנדנדת עליה!',
+        question: 'מה כדאי לי לעשות?',
+        image: 'images/pitron-beayot/img-17.jpg',
+        superpower: 'לחכות בסבלנות',
+        superpowerEmoji: '🌈',
+        options: [
+          {
+            id: 'swing_yell',
+            type: 'try_again',
+            stars: 0,
+            emoji: '😠',
+            text: 'אעצור את הנדנדה ואצעק לה לרדת',
+            outcomeCaption: 'החברה נבהלה ועצובה, וזה מסוכן',
+            outcomeImage: 'images/pitron-beayot/img-18.jpg',
+            feedbackTitle: 'זהירות, תראה מה קרה...',
+            feedback: 'לעצור נדנדה ולצעוק זה מסוכן ומבהיל, ואף אחד לא נהנה. בוא נבחר פתרון סבלני!'
+          },
+          {
+            id: 'swing_ask',
+            type: 'champion',
+            stars: 3,
+            emoji: '🌈',
+            text: 'אשאל בנימוס: "אפשר להיות אחרייך בתור?"',
+            outcomeCaption: 'חיכיתי בסבלנות ועכשיו תורי להתנדנד!',
+            outcomeImage: 'images/pitron-beayot/img-19.jpg',
+            feedbackTitle: 'אלוף הפתרונות!',
+            feedback: 'סבלנות של אלופים! החברה סיימה להתנדנד, ועכשיו אתה מתנדנד גבוה והיא מוחאת לך כפיים!'
+          },
+          {
+            id: 'swing_slide',
+            type: 'good',
+            stars: 2,
+            emoji: '🛝',
+            text: 'אשחק בינתיים במגלשה ואחזור אחר כך',
+            outcomeCaption: 'איזה כיף לי במגלשה עד שהנדנדה תתפנה!',
+            outcomeImage: 'images/pitron-beayot/img-20.jpg',
+            feedbackTitle: 'רעיון מצוין!',
+            feedback: 'פתרון חכם! מצאת משחק כיפי אחר, הזמן עבר מהר, והנדנדה כבר התפנתה!'
+          }
+        ]
+      },
+      {
+        id: 'knee',
+        title: 'חבר שקיבל מכה',
+        badgeEmoji: '💛',
+        situation: 'חבר רץ בחצר, נפל על הברך והתחיל לבכות.',
+        question: 'מה כדאי לי לעשות?',
+        image: 'images/pitron-beayot/img-21.jpg',
+        superpower: 'לעזור לחבר באכפתיות',
+        superpowerEmoji: '💛',
+        options: [
+          {
+            id: 'knee_laugh',
+            type: 'try_again',
+            stars: 0,
+            emoji: '🙈',
+            text: 'אצחק עליו ואמשיך לשחק לבד',
+            outcomeCaption: 'החבר נשאר לבד ועצוב עם ברך כואבת',
+            outcomeImage: 'images/pitron-beayot/img-22.jpg',
+            feedbackTitle: 'אוי, תראה מה קרה...',
+            feedback: 'החבר נשאר לבד, כואב לו והוא מרגיש נעלב. איך חבר טוב מתנהג?'
+          },
+          {
+            id: 'knee_care',
+            type: 'champion',
+            stars: 3,
+            emoji: '💛',
+            text: 'אשאל אם הוא בסדר ואקרא יחד איתו לגננת',
+            outcomeCaption: 'הגננת שמה פלסטר ואני מחזיק לו את היד!',
+            outcomeImage: 'images/pitron-beayot/img-23.jpg',
+            feedbackTitle: 'אלוף הפתרונות!',
+            feedback: 'איזה חבר נהדר ואכפתי! בזכותך החבר כבר מחייך והברך שלו מטופלת!'
+          },
+          {
+            id: 'knee_teacher',
+            type: 'good',
+            stars: 2,
+            emoji: '👩‍🏫',
+            text: 'ארוץ מיד לקרוא לגננת שתעזור לו',
+            outcomeCaption: 'הגננת הגיעה מיד ושמה לו פלסטר!',
+            outcomeImage: 'images/pitron-beayot/img-24.jpg',
+            feedbackTitle: 'פתרון מעולה!',
+            feedback: 'כל הכבוד! רצת לקרוא לגננת והיא מטפלת בחבר מיד.'
+          }
+        ]
+      }
+    ];
+
+    // App State
+    const state = {
+      screen: 'welcome',
+      selectedHero: HEROES[0],
+      currentIndex: 0,
+      soundEnabled: true,
+      levelResults: SCENARIOS.map(() => ({ solved: false, stars: 0 })),
+      shuffledOptions: [],
+      triedOptionIds: new Set(),
+      currentFeedback: null,
+      audioCtx: null,
+      breatheTimer: null
+    };
+
+    // DOM Elements
+    const welcomeScreen = document.getElementById('welcomeScreen');
+    const gameScreen = document.getElementById('gameScreen');
+    const celebrationScreen = document.getElementById('celebrationScreen');
+    const heroPicker = document.getElementById('heroPicker');
+    const headerAvatar = document.getElementById('headerAvatar');
+    const starCounterWrap = document.getElementById('starCounterWrap');
+    const starCountText = document.getElementById('starCountText');
+    const stepLabel = document.getElementById('stepLabel');
+    const superpowerPreview = document.getElementById('superpowerPreview');
+    const progressDots = document.getElementById('progressDots');
+    const scenarioCard = document.getElementById('scenarioCard');
+    const scenarioImage = document.getElementById('scenarioImage');
+    const scenarioBadgeEmoji = document.getElementById('scenarioBadgeEmoji');
+    const scenarioTitle = document.getElementById('scenarioTitle');
+    const scenarioSituation = document.getElementById('scenarioSituation');
+    const scenarioQuestion = document.getElementById('scenarioQuestion');
+    const choicesContainer = document.getElementById('choicesContainer');
+    const feedbackBox = document.getElementById('feedbackBox');
+    const outcomeBadge = document.getElementById('outcomeBadge');
+    const feedbackOutcomeImage = document.getElementById('feedbackOutcomeImage');
+    const feedbackOutcomeCaption = document.getElementById('feedbackOutcomeCaption');
+    const feedbackIcon = document.getElementById('feedbackIcon');
+    const feedbackTitle = document.getElementById('feedbackTitle');
+    const feedbackMessage = document.getElementById('feedbackMessage');
+    const feedbackStars = document.getElementById('feedbackStars');
+    const nextStepBtn = document.getElementById('nextStepBtn');
+    const nextStepLabel = document.getElementById('nextStepLabel');
+    const trophyAvatar = document.getElementById('trophyAvatar');
+    const celebrationSummary = document.getElementById('celebrationSummary');
+    const superpowersList = document.getElementById('superpowersList');
+    const breathingModal = document.getElementById('breathingModal');
+    const breathePrompt = document.getElementById('breathePrompt');
+    const parentModal = document.getElementById('parentModal');
+    const quickJumpList = document.getElementById('quickJumpList');
+
+    // Web Audio Synthesizer (zero external audio files)
+    function initAudio() {
+      if (!state.audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) {
+          state.audioCtx = new AudioContextClass();
+        }
+      }
+      if (state.audioCtx && state.audioCtx.state === 'suspended') {
+        state.audioCtx.resume().catch(() => {});
+      }
+    }
+
+    function playTone(freq, duration, type = 'sine', startTimeOffset = 0, gainVal = 0.14) {
+      if (!state.soundEnabled) return;
+      initAudio();
+      if (!state.audioCtx) return;
+      try {
+        const now = state.audioCtx.currentTime + startTimeOffset;
+        const osc = state.audioCtx.createOscillator();
+        const gain = state.audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(gainVal, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(state.audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      } catch (e) {}
+    }
+
+    function playSound(kind) {
+      if (!state.soundEnabled) return;
+      if (kind === 'click') {
+        playTone(520, 0.09, 'triangle', 0, 0.1);
+      } else if (kind === 'try_again') {
+        playTone(300, 0.16, 'sine', 0, 0.12);
+        playTone(240, 0.22, 'sine', 0.14, 0.12);
+      } else if (kind === 'good') {
+        playTone(523.25, 0.15, 'triangle', 0, 0.15);
+        playTone(659.25, 0.22, 'triangle', 0.13, 0.15);
+      } else if (kind === 'champion') {
+        playTone(523.25, 0.14, 'triangle', 0, 0.16);
+        playTone(659.25, 0.14, 'triangle', 0.12, 0.16);
+        playTone(783.99, 0.14, 'triangle', 0.24, 0.16);
+        playTone(1046.5, 0.35, 'triangle', 0.36, 0.18);
+      } else if (kind === 'victory') {
+        const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+        notes.forEach((n, idx) => playTone(n, 0.18, 'triangle', idx * 0.12, 0.15));
+      }
+    }
+
+    function launchConfetti(big = false) {
+      if (typeof confetti !== 'function') return;
+      try {
+        confetti({
+          particleCount: big ? 110 : 55,
+          spread: big ? 85 : 65,
+          origin: { y: 0.65 },
+          colors: ['#FFD166', '#06D6A0', '#118AB2', '#FF7B54', '#A78BFA']
+        });
+      } catch (e) {}
+    }
+
+    function shuffleArray(items) {
+      const copy = items.slice();
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = copy[i];
+        copy[i] = copy[j];
+        copy[j] = tmp;
+      }
+      return copy;
+    }
+
+    function getTotalStars() {
+      return state.levelResults.reduce((sum, r) => sum + r.stars, 0);
+    }
+
+    function updateStarCounter() {
+      starCountText.textContent = String(getTotalStars());
+      if (state.screen === 'welcome') {
+        starCounterWrap.classList.add('hidden');
+        starCounterWrap.classList.remove('flex');
+      } else {
+        starCounterWrap.classList.remove('hidden');
+        starCounterWrap.classList.add('flex');
+      }
+    }
+
+    function renderHeroPicker() {
+      heroPicker.innerHTML = '';
+      HEROES.forEach(hero => {
+        const isSelected = state.selectedHero.id === hero.id;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `flex flex-col items-center justify-center p-3 rounded-2xl border-4 transition cursor-pointer ${
+          isSelected
+            ? `${hero.bg} ring-4 ring-orange-300 scale-105 shadow-md`
+            : 'bg-slate-50 border-slate-200 hover:border-amber-200'
+        }`;
+        btn.innerHTML = `
+          <span class="text-4xl mb-1">${hero.emoji}</span>
+          <span class="font-extrabold text-sm text-slate-800">${hero.name}</span>
+        `;
+        btn.addEventListener('click', () => {
+          playSound('click');
+          state.selectedHero = hero;
+          headerAvatar.textContent = hero.emoji;
+          renderHeroPicker();
+        });
+        heroPicker.appendChild(btn);
+      });
+    }
+
+    function renderQuickJump() {
+      quickJumpList.innerHTML = '';
+      SCENARIOS.forEach((sc, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'flex items-center gap-2 text-right px-3 py-2 rounded-xl bg-purple-50 hover:bg-purple-100 border-2 border-purple-100 text-purple-900 font-bold text-sm transition';
+        btn.innerHTML = `<span>${sc.badgeEmoji}</span><span>${idx + 1}. ${sc.title}</span>`;
+        btn.addEventListener('click', () => {
+          playSound('click');
+          parentModal.classList.add('hidden');
+          loadScenario(idx);
+          switchScreen('playing');
+        });
+        quickJumpList.appendChild(btn);
+      });
+    }
+
+    function switchScreen(name) {
+      state.screen = name;
+      welcomeScreen.classList.toggle('hidden', name !== 'welcome');
+      gameScreen.classList.toggle('hidden', name !== 'playing');
+      celebrationScreen.classList.toggle('hidden', name !== 'celebration');
+      updateStarCounter();
+    }
+
+    function renderProgressDots() {
+      progressDots.innerHTML = '';
+      SCENARIOS.forEach((sc, idx) => {
+        const res = state.levelResults[idx];
+        const isCurrent = idx === state.currentIndex;
+        const dot = document.createElement('button');
+        dot.type = 'button';
+        dot.title = sc.title;
+        dot.className = `h-10 rounded-xl border-2 flex items-center justify-center font-extrabold text-sm transition cursor-pointer ${
+          res.solved
+            ? 'bg-emerald-100 border-emerald-400 text-emerald-800'
+            : isCurrent
+              ? 'bg-amber-100 border-orange-400 text-orange-800 scale-105 shadow-sm'
+              : 'bg-slate-50 border-slate-200 text-slate-400 hover:border-sky-200'
+        }`;
+        dot.innerHTML = res.solved ? `<span>⭐</span>` : `<span>${idx + 1}</span>`;
+        dot.addEventListener('click', () => {
+          playSound('click');
+          loadScenario(idx);
+        });
+        progressDots.appendChild(dot);
+      });
+    }
+
+    function loadScenario(index) {
+      state.currentIndex = index;
+      state.triedOptionIds = new Set();
+      state.currentFeedback = null;
+
+      const sc = SCENARIOS[index];
+      state.shuffledOptions = shuffleArray(sc.options);
+
+      stepLabel.textContent = `שלב ${index + 1} מתוך ${SCENARIOS.length}`;
+      superpowerPreview.textContent = `כוח-על: ${sc.superpower}`;
+      scenarioBadgeEmoji.textContent = sc.badgeEmoji;
+      scenarioTitle.textContent = sc.title;
+      scenarioSituation.textContent = sc.situation;
+      scenarioQuestion.textContent = sc.question;
+      scenarioImage.src = sc.image;
+      scenarioImage.alt = sc.title;
+
+      scenarioCard.classList.remove('animate-pop');
+      void scenarioCard.offsetWidth;
+      scenarioCard.classList.add('animate-pop');
+
+      feedbackBox.classList.add('hidden');
+      nextStepBtn.classList.add('hidden');
+      nextStepBtn.classList.remove('inline-flex');
+
+      renderProgressDots();
+      renderChoices();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderChoices() {
+      choicesContainer.innerHTML = '';
+      const isSolved = state.currentFeedback && state.currentFeedback.type !== 'try_again';
+
+      state.shuffledOptions.forEach(opt => {
+        const wasTried = state.triedOptionIds.has(opt.id);
+        const isChosenSuccess = isSolved && state.currentFeedback.optionId === opt.id;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.disabled = isSolved || (wasTried && opt.type === 'try_again');
+
+        let styleClasses = 'bg-amber-50/70 border-amber-200 hover:border-sky-400 hover:bg-sky-50/70 text-slate-800';
+        if (wasTried && opt.type === 'try_again') {
+          styleClasses = 'bg-rose-50/70 border-rose-200 text-slate-400 opacity-65 cursor-not-allowed';
+        } else if (isChosenSuccess && opt.type === 'champion') {
+          styleClasses = 'bg-emerald-50 border-emerald-400 text-emerald-900 ring-4 ring-emerald-200';
+        } else if (isChosenSuccess && opt.type === 'good') {
+          styleClasses = 'bg-sky-50 border-sky-400 text-sky-900 ring-4 ring-sky-200';
+        } else if (isSolved) {
+          styleClasses = 'bg-slate-50 border-slate-200 text-slate-400 opacity-60';
+        }
+
+        btn.className = `choice-card w-full min-h-[120px] rounded-2xl border-4 p-4 flex flex-col items-center justify-center text-center gap-2 cursor-pointer ${styleClasses}`;
+        btn.innerHTML = `
+          <span class="text-4xl sm:text-5xl leading-none">${opt.emoji}</span>
+          <span class="font-extrabold text-base sm:text-lg leading-snug">${opt.text}</span>
+        `;
+
+        btn.addEventListener('click', () => handleChoice(opt, btn));
+        choicesContainer.appendChild(btn);
+      });
+    }
+
+    function handleChoice(opt, btnEl) {
+      state.triedOptionIds.add(opt.id);
+
+      if (opt.type === 'try_again') {
+        playSound('try_again');
+        btnEl.classList.add('animate-wobble');
+        state.currentFeedback = {
+          optionId: opt.id,
+          type: 'try_again',
+          title: opt.feedbackTitle,
+          outcomeCaption: opt.outcomeCaption,
+          outcomeImage: opt.outcomeImage,
+          message: opt.feedback,
+          stars: 0
+        };
+        showFeedback();
+        setTimeout(() => renderChoices(), 420);
+      } else {
+        const res = state.levelResults[state.currentIndex];
+        res.solved = true;
+        res.stars = Math.max(res.stars, opt.stars);
+        updateStarCounter();
+
+        playSound(opt.type === 'champion' ? 'champion' : 'good');
+        launchConfetti(opt.type === 'champion');
+
+        state.currentFeedback = {
+          optionId: opt.id,
+          type: opt.type,
+          title: opt.feedbackTitle,
+          outcomeCaption: opt.outcomeCaption,
+          outcomeImage: opt.outcomeImage,
+          message: opt.feedback,
+          stars: opt.stars
+        };
+        renderProgressDots();
+        renderChoices();
+        showFeedback();
+      }
+    }
+
+    function showFeedback() {
+      const fb = state.currentFeedback;
+      if (!fb) return;
+
+      feedbackBox.classList.remove(
+        'hidden',
+        'bg-rose-50', 'border-rose-300', 'text-rose-900',
+        'bg-emerald-50', 'border-emerald-300', 'text-emerald-900',
+        'bg-sky-50', 'border-sky-300', 'text-sky-900'
+      );
+      outcomeBadge.classList.remove(
+        'bg-rose-500', 'text-white',
+        'bg-emerald-500', 'bg-sky-500'
+      );
+
+      if (fb.type === 'try_again') {
+        feedbackBox.classList.add('bg-rose-50', 'border-rose-300', 'text-rose-900');
+        outcomeBadge.classList.add('bg-rose-500', 'text-white');
+        outcomeBadge.textContent = 'תראה מה קרה:';
+        feedbackIcon.textContent = '🤔';
+        feedbackStars.innerHTML = '';
+        nextStepBtn.classList.add('hidden');
+        nextStepBtn.classList.remove('inline-flex');
+      } else if (fb.type === 'champion') {
+        feedbackBox.classList.add('bg-emerald-50', 'border-emerald-300', 'text-emerald-900');
+        outcomeBadge.classList.add('bg-emerald-500', 'text-white');
+        outcomeBadge.textContent = 'איזו תוצאה נהדרת!';
+        feedbackIcon.textContent = '🏆';
+        feedbackStars.innerHTML = '<span>⭐</span><span>⭐</span><span>⭐</span>';
+        nextStepBtn.classList.remove('hidden');
+        nextStepBtn.classList.add('inline-flex');
+      } else {
+        feedbackBox.classList.add('bg-sky-50', 'border-sky-300', 'text-sky-900');
+        outcomeBadge.classList.add('bg-sky-500', 'text-white');
+        outcomeBadge.textContent = 'תוצאה רגועה וטובה!';
+        feedbackIcon.textContent = '👏';
+        feedbackStars.innerHTML = '<span>⭐</span><span>⭐</span>';
+        nextStepBtn.classList.remove('hidden');
+        nextStepBtn.classList.add('inline-flex');
+      }
+
+      feedbackOutcomeImage.src = fb.outcomeImage;
+      feedbackOutcomeImage.alt = fb.outcomeCaption;
+      feedbackOutcomeCaption.textContent = fb.outcomeCaption;
+      feedbackTitle.textContent = fb.title;
+      feedbackMessage.textContent = fb.message;
+
+      const isLast = state.currentIndex === SCENARIOS.length - 1;
+      nextStepLabel.textContent = isLast ? 'לתעודת הגיבור!' : 'לשלב הבא!';
+
+      // Re-trigger pop animation and scroll smoothly so the outcome illustration is clearly visible
+      feedbackBox.classList.remove('animate-pop');
+      void feedbackBox.offsetWidth;
+      feedbackBox.classList.add('animate-pop');
+      setTimeout(() => {
+        feedbackBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }, 60);
+    }
+
+    function showCelebration() {
+      switchScreen('celebration');
+      const total = getTotalStars();
+      const maxStars = SCENARIOS.length * 3;
+      trophyAvatar.textContent = `${state.selectedHero.emoji} 🏆`;
+      celebrationSummary.textContent = `אספת ${total} מתוך ${maxStars} כוכבים ולמדת איך לפתור בעיות ברוגע, בחוכמה ובחברות!`;
+
+      superpowersList.innerHTML = '';
+      SCENARIOS.forEach(sc => {
+        const badge = document.createElement('div');
+        badge.className = 'flex items-center gap-2 bg-white rounded-xl border-2 border-amber-200 px-3 py-2 shadow-sm';
+        badge.innerHTML = `
+          <span class="text-xl">${sc.superpowerEmoji}</span>
+          <span class="font-bold text-xs sm:text-sm text-slate-700">${sc.superpower}</span>
+        `;
+        superpowersList.appendChild(badge);
+      });
+
+      playSound('victory');
+      launchConfetti(true);
+    }
+
+    function resetGame() {
+      state.levelResults = SCENARIOS.map(() => ({ solved: false, stars: 0 }));
+      state.currentIndex = 0;
+      loadScenario(0);
+      switchScreen('playing');
+    }
+
+    // Breathing Modal Loop
+    function openBreathingModal() {
+      playSound('click');
+      breathingModal.classList.remove('hidden');
+      let inhaling = true;
+      breathePrompt.textContent = 'שואפים... 🎈';
+      if (state.breatheTimer) clearInterval(state.breatheTimer);
+      state.breatheTimer = setInterval(() => {
+        inhaling = !inhaling;
+        breathePrompt.textContent = inhaling ? 'שואפים... 🎈' : 'נושפים לאט... 🌬️';
+      }, 4000);
+    }
+
+    function closeBreathingModal() {
+      playSound('click');
+      breathingModal.classList.add('hidden');
+      if (state.breatheTimer) {
+        clearInterval(state.breatheTimer);
+        state.breatheTimer = null;
+      }
+    }
+
+    // Event Listeners
+    document.getElementById('startGameBtn').addEventListener('click', () => {
+      playSound('champion');
+      resetGame();
+    });
+
+    document.getElementById('homeBtn').addEventListener('click', () => {
+      playSound('click');
+      switchScreen('welcome');
+    });
+
+    nextStepBtn.addEventListener('click', () => {
+      playSound('click');
+      if (state.currentIndex < SCENARIOS.length - 1) {
+        loadScenario(state.currentIndex + 1);
+      } else {
+        showCelebration();
+      }
+    });
+
+    document.getElementById('playAgainBtn').addEventListener('click', () => {
+      playSound('champion');
+      resetGame();
+    });
+
+    document.getElementById('celebrateConfettiBtn').addEventListener('click', () => {
+      playSound('champion');
+      launchConfetti(true);
+    });
+
+    document.getElementById('soundBtn').addEventListener('click', () => {
+      state.soundEnabled = !state.soundEnabled;
+      document.getElementById('soundIcon').textContent = state.soundEnabled ? '🔊' : '🔇';
+      if (state.soundEnabled) playSound('click');
+    });
+
+    document.getElementById('breathingBtn').addEventListener('click', openBreathingModal);
+    document.getElementById('closeBreathingBtn').addEventListener('click', closeBreathingModal);
+    document.getElementById('doneBreathingBtn').addEventListener('click', closeBreathingModal);
+
+    document.getElementById('parentGuideBtn').addEventListener('click', () => {
+      playSound('click');
+      parentModal.classList.remove('hidden');
+    });
+    document.getElementById('closeParentBtn').addEventListener('click', () => {
+      playSound('click');
+      parentModal.classList.add('hidden');
+    });
+
+    breathingModal.addEventListener('click', (e) => {
+      if (e.target === breathingModal) closeBreathingModal();
+    });
+    parentModal.addEventListener('click', (e) => {
+      if (e.target === parentModal) {
+        playSound('click');
+        parentModal.classList.add('hidden');
+      }
+    });
+
+    window.addEventListener('load', () => {
+      renderHeroPicker();
+      renderQuickJump();
+      updateStarCounter();
+    });
+  </script>
+</body>
+</html>

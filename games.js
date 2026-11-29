@@ -39,5 +39,17 @@ window.GAMES = [
     icon: '🌈',
     bgGradient: 'linear-gradient(135deg, #fef3c7 0%, #e0f2fe 55%, #dcfce7 100%)',
     dateAdded: '2026-11-29'
+  },
+  {
+    id: 'pitron-beayot',
+    title: 'גיבורי הפתרונות',
+    subtitle: 'משחק פתרון בעיות ומיומנויות חברתיות בחוכמה ובחיוך',
+    file: 'games/pitron-beayot.html',
+    category: 'פתרון בעיות',
+    tags: ['פתרון בעיות', 'מיומנויות חברתיות', 'שפה ותקשורת', 'הקראה'],
+    age: 'גיל 5+',
+    icon: '🦁',
+    bgGradient: 'linear-gradient(135deg, #ffedd5 0%, #fef3c7 50%, #dcfce7 100%)',
+    dateAdded: '2026-11-29'
   }
 ];
