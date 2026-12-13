@@ -51,5 +51,17 @@ window.GAMES = [
     icon: '🦁',
     bgGradient: 'linear-gradient(135deg, #ffedd5 0%, #fef3c7 50%, #dcfce7 100%)',
     dateAdded: '2026-11-29'
+  },
+  {
+    id: 'olam-haregashot',
+    title: 'עולם הרגשות',
+    subtitle: 'משחק התאמת רגשות לסיטואציות עם תמונות וצלילים',
+    file: 'games/olam-haregashot.html',
+    category: 'רגשות',
+    tags: ['רגשות', 'שפה ותקשורת', 'התאמה', 'ללא קריאה'],
+    age: 'גיל 3+',
+    icon: '😊',
+    bgGradient: 'linear-gradient(135deg, #fde68a 0%, #fbcfe8 55%, #bae6fd 100%)',
+    dateAdded: '2026-12-13'
   }
 ];

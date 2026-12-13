@@ -1,0 +1,1279 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>עולם הרגשות — משחק התאמת רגשות לסיטואציות</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <style>
+    :root {
+      --bg-cream: #FFF9F0;
+      --card-shadow: 0 8px 22px rgba(92, 68, 42, 0.11), 0 2px 6px rgba(92, 68, 42, 0.06);
+      --card-shadow-hover: 0 12px 28px rgba(92, 68, 42, 0.18), 0 4px 10px rgba(92, 68, 42, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: radial-gradient(circle at 12% 10%, #FFF1D6 0%, transparent 40%),
+                  radial-gradient(circle at 88% 15%, #E3F4FF 0%, transparent 42%),
+                  radial-gradient(circle at 50% 95%, #FDE8EE 0%, transparent 45%),
+                  var(--bg-cream);
+      font-family: "Rubik", "Varela Round", "Heebo", "Arial Rounded MT Bold", system-ui, -apple-system, sans-serif;
+      color: #2D2A32;
+      touch-action: manipulation;
+      overflow-x: hidden;
+    }
+
+    .game-card {
+      background: #FFFFFF;
+      border-radius: 26px;
+      box-shadow: var(--card-shadow);
+      border: 4px solid rgba(255, 255, 255, 0.95);
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1),
+                  box-shadow 0.2s ease,
+                  border-color 0.2s ease,
+                  opacity 0.2s ease;
+    }
+
+    .game-card-interactive:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--card-shadow-hover);
+    }
+
+    .game-card-interactive:active {
+      transform: scale(0.96);
+    }
+
+    .card-selected {
+      border-color: #F59E0B !important;
+      box-shadow: 0 0 0 6px rgba(245, 158, 11, 0.35), var(--card-shadow-hover) !important;
+      transform: translateY(-5px) scale(1.03) !important;
+    }
+
+    .card-correct {
+      border-color: #22C55E !important;
+      background: #F0FDF4 !important;
+      box-shadow: 0 0 0 6px rgba(34, 197, 94, 0.28), var(--card-shadow) !important;
+    }
+
+    .card-wrong {
+      border-color: #F97316 !important;
+      animation: gentleShake 0.42s ease-in-out;
+    }
+
+    .card-dimmed {
+      opacity: 0.42;
+      filter: grayscale(25%);
+    }
+
+    .card-matched-0 { border-color: #22C55E !important; background: #F0FDF4 !important; }
+    .card-matched-1 { border-color: #3B82F6 !important; background: #EFF6FF !important; }
+    .card-matched-2 { border-color: #A855F7 !important; background: #FAF5FF !important; }
+
+    .badge-pair-0 { background: #22C55E; color: #FFFFFF; }
+    .badge-pair-1 { background: #3B82F6; color: #FFFFFF; }
+    .badge-pair-2 { background: #A855F7; color: #FFFFFF; }
+
+    @keyframes gentleShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-7px) rotate(-1deg); }
+      45% { transform: translateX(7px) rotate(1deg); }
+      70% { transform: translateX(-4px); }
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.92) translateY(8px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+
+    .animate-pop {
+      animation: popIn 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    .animate-float {
+      animation: floatSlow 3.4s ease-in-out infinite;
+    }
+
+    .btn-3d {
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+    .btn-3d:active {
+      transform: translateY(3px);
+    }
+
+    .img-frame {
+      position: relative;
+      overflow: hidden;
+      border-radius: 20px;
+      background: #F6F0E6;
+    }
+
+    .img-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      pointer-events: none;
+    }
+
+    .toast-banner {
+      transition: opacity 0.25s ease, transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-30 bg-white/85 backdrop-blur-md border-b border-amber-100/90 px-3 sm:px-6 py-2">
+    <div class="max-w-6xl mx-auto flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <button id="btn-home-nav" type="button" class="hidden items-center justify-center w-11 h-11 sm:w-auto sm:px-4 rounded-2xl bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold text-lg sm:text-base btn-3d cursor-pointer gap-1.5" aria-label="חזרה למסך הבית">
+          <span>🏠</span>
+          <span class="hidden sm:inline">בית</span>
+        </button>
+        <div class="flex items-center gap-2">
+          <span class="text-2xl sm:text-3xl leading-none">🌈</span>
+          <h1 class="text-lg sm:text-2xl font-extrabold tracking-tight text-slate-800">עולם הרגשות</h1>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Total Stars Pill -->
+        <div class="flex items-center gap-1.5 bg-amber-50 border-2 border-amber-200 px-3.5 py-1.5 rounded-full font-extrabold text-amber-700 text-base" title="כוכבים">
+          <span>⭐</span>
+          <span id="total-stars-count">0</span>
+        </div>
+
+        <!-- Optional Text Toggle (Hidden by default for non-readers) -->
+        <button id="btn-toggle-labels" type="button" class="flex items-center gap-1.5 bg-slate-50 hover:bg-slate-100 border-2 border-slate-200 text-slate-600 font-bold px-3 py-1.5 rounded-full text-xs sm:text-sm cursor-pointer btn-3d" title="הצג או הסתר כיתוב להורים">
+          <span id="icon-labels">🙈</span>
+          <span id="text-labels" class="hidden md:inline">כיתוב: מוסתר</span>
+        </button>
+
+        <!-- Sound Effects Toggle -->
+        <button id="btn-toggle-sound" type="button" class="flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-violet-50 hover:bg-violet-100 border-2 border-violet-200 text-lg cursor-pointer btn-3d" aria-label="צלילי משחק" title="צלילי משחק">
+          <span id="icon-sound">🔊</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Viewport -->
+  <main class="flex-1 w-full max-w-6xl mx-auto px-3 sm:px-5 py-3 sm:py-5 flex flex-col">
+
+    <!-- SCREEN 1: HOME SCREEN -->
+    <section id="screen-home" class="flex flex-col gap-5 animate-pop">
+      <!-- Visual Hero -->
+      <div class="game-card p-4 sm:p-6 bg-gradient-to-br from-amber-50 via-white to-sky-50 border-amber-200/80">
+        <div class="flex flex-col md:flex-row items-center justify-between gap-4">
+          <div class="text-center md:text-right">
+            <h2 class="text-2xl sm:text-4xl font-extrabold text-slate-800 leading-tight mb-1.5">
+              בואי נשחק ברגשות! ✨
+            </h2>
+            <p class="text-slate-600 text-base sm:text-lg">
+              בוחרים משחק ומתאימים את התמונות
+            </p>
+          </div>
+          <!-- Big Preview Collage -->
+          <div class="flex items-center justify-center gap-3 shrink-0">
+            <div class="w-24 h-28 sm:w-28 sm:h-32 rounded-2xl overflow-hidden border-4 border-white shadow-lg -rotate-6 animate-float">
+              <img src="images/olam-haregashot/img-01.jpg" alt="שמח" class="w-full h-full object-cover" />
+            </div>
+            <div class="w-28 h-32 sm:w-32 sm:h-36 rounded-2xl overflow-hidden border-4 border-white shadow-xl z-10">
+              <img src="images/olam-haregashot/img-02.jpg" alt="כועסת" class="w-full h-full object-cover" />
+            </div>
+            <div class="w-24 h-28 sm:w-28 sm:h-32 rounded-2xl overflow-hidden border-4 border-white shadow-lg rotate-6 animate-float">
+              <img src="images/olam-haregashot/img-03.jpg" alt="מופתע" class="w-full h-full object-cover" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Two Big Visual Game Mode Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <!-- Mode 1 -->
+        <button id="btn-start-mode1" type="button" class="game-card game-card-interactive p-5 text-center flex flex-col items-center gap-4 cursor-pointer border-sky-200 bg-gradient-to-b from-white to-sky-50/80">
+          <!-- Visual schematic with real pictures -->
+          <div class="flex items-center justify-center gap-2.5 w-full py-1">
+            <div class="w-24 h-28 sm:w-28 sm:h-32 rounded-2xl overflow-hidden border-4 border-amber-300 shadow-md">
+              <img src="images/olam-haregashot/img-04.jpg" alt="רגש" class="w-full h-full object-cover" />
+            </div>
+            <span class="text-3xl font-extrabold text-sky-500">←</span>
+            <div class="grid grid-cols-3 gap-1.5">
+              <div class="w-12 h-14 sm:w-14 sm:h-16 rounded-xl overflow-hidden border-2 border-white shadow">
+                <img src="images/olam-haregashot/img-05.jpg" alt="אפשרות 1" class="w-full h-full object-cover" />
+              </div>
+              <div class="w-12 h-14 sm:w-14 sm:h-16 rounded-xl overflow-hidden border-2 border-emerald-400 shadow">
+                <img src="images/olam-haregashot/img-06.jpg" alt="אפשרות 2" class="w-full h-full object-cover" />
+              </div>
+              <div class="w-12 h-14 sm:w-14 sm:h-16 rounded-xl overflow-hidden border-2 border-white shadow">
+                <img src="images/olam-haregashot/img-07.jpg" alt="אפשרות 3" class="w-full h-full object-cover" />
+              </div>
+            </div>
+          </div>
+          <div class="flex items-center justify-between w-full pt-2 border-t border-sky-100">
+            <h3 class="text-2xl font-extrabold text-slate-800">🔎 1 ← 3</h3>
+            <span class="bg-sky-500 text-white font-extrabold px-6 py-2.5 rounded-2xl shadow-md text-lg">שחקי! ←</span>
+          </div>
+        </button>
+
+        <!-- Mode 2 -->
+        <button id="btn-start-mode2" type="button" class="game-card game-card-interactive p-5 text-center flex flex-col items-center gap-4 cursor-pointer border-violet-200 bg-gradient-to-b from-white to-violet-50/80">
+          <!-- Visual schematic: 3 emotions over 3 situations -->
+          <div class="flex flex-col items-center gap-2 py-1">
+            <div class="flex items-center gap-2">
+              <div class="w-14 h-16 sm:w-16 sm:h-18 rounded-xl overflow-hidden border-2 border-amber-300 shadow">
+                <img src="images/olam-haregashot/img-08.jpg" alt="רגש 1" class="w-full h-full object-cover" />
+              </div>
+              <div class="w-14 h-16 sm:w-16 sm:h-18 rounded-xl overflow-hidden border-2 border-amber-300 shadow">
+                <img src="images/olam-haregashot/img-09.jpg" alt="רגש 2" class="w-full h-full object-cover" />
+              </div>
+              <div class="w-14 h-16 sm:w-16 sm:h-18 rounded-xl overflow-hidden border-2 border-amber-300 shadow">
+                <img src="images/olam-haregashot/img-10.jpg" alt="רגש 3" class="w-full h-full object-cover" />
+              </div>
+            </div>
+            <div class="text-violet-500 font-extrabold text-sm leading-none">↕ ↕ ↕</div>
+            <div class="flex items-center gap-2">
+              <div class="w-14 h-16 sm:w-16 sm:h-18 rounded-xl overflow-hidden border-2 border-sky-300 shadow">
+                <img src="images/olam-haregashot/img-11.jpg" alt="סיטואציה 1" class="w-full h-full object-cover" />
+              </div>
+              <div class="w-14 h-16 sm:w-16 sm:h-18 rounded-xl overflow-hidden border-2 border-sky-300 shadow">
+                <img src="images/olam-haregashot/img-12.jpg" alt="סיטואציה 2" class="w-full h-full object-cover" />
+              </div>
+              <div class="w-14 h-16 sm:w-16 sm:h-18 rounded-xl overflow-hidden border-2 border-sky-300 shadow">
+                <img src="images/olam-haregashot/img-13.jpg" alt="סיטואציה 3" class="w-full h-full object-cover" />
+              </div>
+            </div>
+          </div>
+          <div class="flex items-center justify-between w-full pt-2 border-t border-violet-100">
+            <h3 class="text-2xl font-extrabold text-slate-800">🧩 3 ↔ 3</h3>
+            <span class="bg-violet-500 text-white font-extrabold px-6 py-2.5 rounded-2xl shadow-md text-lg">שחקי! ←</span>
+          </div>
+        </button>
+      </div>
+
+      <!-- Parent Controls Row: Character Pack + Gallery -->
+      <div class="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white/80 rounded-3xl p-3.5 sm:px-5 border-2 border-amber-100 shadow-sm">
+        <div class="flex flex-wrap justify-center gap-2" id="pack-selector">
+          <button type="button" data-pack="all" class="pack-btn px-4 py-2 rounded-2xl font-bold text-sm cursor-pointer btn-3d bg-amber-500 text-white shadow-md">
+            הכל (20)
+          </button>
+          <button type="button" data-pack="same" class="pack-btn px-4 py-2 rounded-2xl font-bold text-sm cursor-pointer btn-3d bg-amber-50 text-amber-900 border-2 border-amber-200 hover:bg-amber-100">
+            אותה דמות (10)
+          </button>
+          <button type="button" data-pack="diverse" class="pack-btn px-4 py-2 rounded-2xl font-bold text-sm cursor-pointer btn-3d bg-amber-50 text-amber-900 border-2 border-amber-200 hover:bg-amber-100">
+            ילדים מגוונים (10)
+          </button>
+        </div>
+
+        <button id="btn-open-gallery" type="button" class="flex items-center gap-2 bg-emerald-50 hover:bg-emerald-100 border-2 border-emerald-200 text-emerald-800 font-extrabold px-4 py-2 rounded-2xl cursor-pointer btn-3d text-sm">
+          <span>📚</span>
+          <span>כל התמונות (20)</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- SCREEN 2: MODE 1 (1 BIG EMOTION -> 3 BIG SITUATIONS) -->
+    <section id="screen-mode1" class="hidden flex-col gap-3 sm:gap-4 flex-1">
+      <!-- Visual Progress Bar -->
+      <div class="flex items-center gap-3 bg-white/90 rounded-2xl px-4 py-2 shadow-sm border border-amber-100">
+        <span class="font-extrabold text-amber-600 text-base sm:text-lg whitespace-nowrap" id="m1-round-stars">⭐ 0</span>
+        <div class="flex-1 h-4 bg-amber-100 rounded-full overflow-hidden">
+          <div id="m1-progress-bar" class="h-full bg-gradient-to-l from-amber-400 to-emerald-400 rounded-full transition-all duration-500" style="width: 10%;"></div>
+        </div>
+        <span class="font-extrabold text-slate-500 text-sm whitespace-nowrap" id="m1-progress-text">1 / 10</span>
+      </div>
+
+      <!-- Visual Feedback Pill -->
+      <div id="m1-feedback" class="min-h-[38px] flex items-center justify-center">
+        <div id="m1-feedback-pill" class="toast-banner px-5 py-1.5 rounded-full font-extrabold text-base sm:text-lg bg-sky-100 text-sky-900">
+          👆 איזו תמונה מתאימה?
+        </div>
+      </div>
+
+      <!-- Main Stage: Giant Emotion Card + 3 Giant Situation Picture Cards -->
+      <div class="flex flex-col lg:flex-row items-center lg:items-stretch gap-4 sm:gap-5 flex-1">
+        <!-- Target Emotion Card (HUGE portrait) -->
+        <div class="w-60 sm:w-72 lg:w-80 xl:w-96 shrink-0">
+          <div class="game-card p-2.5 sm:p-3 flex flex-col items-center justify-center gap-2 h-full bg-gradient-to-b from-amber-50/80 to-white border-amber-300">
+            <div class="img-frame w-full aspect-[4/4.4] border-2 border-amber-100 shadow-inner">
+              <img id="m1-emotion-img" src="" alt="רגש" />
+            </div>
+            <div id="m1-emotion-label" class="hidden text-xl sm:text-2xl font-extrabold text-slate-800 bg-amber-100/90 px-5 py-1 rounded-2xl">
+              שמח
+            </div>
+          </div>
+        </div>
+
+        <!-- 3 Giant Situation Picture Choices -->
+        <div id="m1-choices" class="flex-1 w-full grid grid-cols-3 gap-2.5 sm:gap-4 items-stretch">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+      <!-- Big Next Button Row -->
+      <div class="flex justify-center pt-1 min-h-[60px]">
+        <button id="m1-next-btn" type="button" class="hidden bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold text-xl sm:text-2xl px-12 py-3.5 rounded-3xl shadow-lg cursor-pointer btn-3d animate-pop">
+          הבא! ←
+        </button>
+      </div>
+    </section>
+
+    <!-- SCREEN 3: MODE 2 (3 BIG EMOTIONS OVER 3 BIG SITUATIONS) -->
+    <section id="screen-mode2" class="hidden flex-col gap-3 flex-1">
+      <!-- Visual Progress Bar -->
+      <div class="flex items-center gap-3 bg-white/90 rounded-2xl px-4 py-2 shadow-sm border border-violet-100">
+        <span class="font-extrabold text-amber-600 text-base sm:text-lg whitespace-nowrap" id="m2-round-stars">⭐ 0</span>
+        <div class="flex-1 h-4 bg-violet-100 rounded-full overflow-hidden">
+          <div id="m2-progress-bar" class="h-full bg-gradient-to-l from-violet-400 to-emerald-400 rounded-full transition-all duration-500" style="width: 20%;"></div>
+        </div>
+        <span class="font-extrabold text-slate-500 text-sm whitespace-nowrap" id="m2-progress-text">1 / 5</span>
+      </div>
+
+      <!-- Feedback Pill -->
+      <div class="min-h-[38px] flex items-center justify-center">
+        <div id="m2-feedback-pill" class="toast-banner px-5 py-1.5 rounded-full font-extrabold text-base sm:text-lg bg-violet-100 text-violet-900 text-center">
+          🧩 חברי זוגות!
+        </div>
+      </div>
+
+      <!-- Top Row: 3 HUGE Emotion Pictures -->
+      <div class="flex flex-col gap-2">
+        <div id="m2-emotions-col" class="grid grid-cols-3 gap-2.5 sm:gap-5 max-w-4xl mx-auto w-full">
+          <!-- 3 giant emotion image cards -->
+        </div>
+      </div>
+
+      <!-- Subtle Visual Divider -->
+      <div class="flex items-center justify-center gap-3 py-0.5 opacity-60">
+        <span class="h-1 flex-1 max-w-[120px] rounded-full bg-amber-200"></span>
+        <span class="text-xl">↕️</span>
+        <span class="h-1 flex-1 max-w-[120px] rounded-full bg-sky-200"></span>
+      </div>
+
+      <!-- Bottom Row: 3 HUGE Situation Pictures -->
+      <div class="flex flex-col gap-2">
+        <div id="m2-situations-col" class="grid grid-cols-3 gap-2.5 sm:gap-5 max-w-4xl mx-auto w-full">
+          <!-- 3 giant situation image cards -->
+        </div>
+      </div>
+
+      <!-- Big Next Set Button -->
+      <div class="flex justify-center pt-1 min-h-[60px]">
+        <button id="m2-next-btn" type="button" class="hidden bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold text-xl sm:text-2xl px-12 py-3.5 rounded-3xl shadow-lg cursor-pointer btn-3d animate-pop">
+          הבא! ←
+        </button>
+      </div>
+    </section>
+
+    <!-- SCREEN 4: VICTORY SCREEN -->
+    <section id="screen-victory" class="hidden flex-col items-center justify-center flex-1 py-4 animate-pop">
+      <div class="game-card p-7 sm:p-10 max-w-lg w-full text-center flex flex-col items-center gap-5 border-amber-300 bg-gradient-to-b from-amber-50 via-white to-emerald-50/40">
+        <div class="text-7xl sm:text-8xl animate-float">🏆</div>
+        <h2 class="text-3xl sm:text-4xl font-extrabold text-slate-800">כל הכבוד! 🌟</h2>
+        <div class="flex items-center justify-center gap-4 w-full">
+          <div class="flex-1 bg-amber-100/80 rounded-2xl p-4">
+            <div class="text-3xl font-extrabold text-amber-700" id="victory-stars">⭐ 10</div>
+            <div class="text-sm font-bold text-amber-900 mt-1">כוכבים</div>
+          </div>
+          <div class="flex-1 bg-emerald-100/80 rounded-2xl p-4">
+            <div class="text-3xl font-extrabold text-emerald-700" id="victory-accuracy">100%</div>
+            <div class="text-sm font-bold text-emerald-900 mt-1">הצלחה</div>
+          </div>
+        </div>
+        <div class="flex flex-col sm:flex-row gap-3 w-full pt-2">
+          <button id="btn-play-again" type="button" class="flex-1 bg-amber-500 hover:bg-amber-600 text-white font-extrabold py-4 px-6 rounded-2xl shadow-md text-xl cursor-pointer btn-3d">
+            🔄 שוב!
+          </button>
+          <button id="btn-switch-mode" type="button" class="flex-1 bg-violet-500 hover:bg-violet-600 text-white font-extrabold py-4 px-6 rounded-2xl shadow-md text-xl cursor-pointer btn-3d">
+            🧩 משחק אחר
+          </button>
+        </div>
+        <button id="btn-victory-home" type="button" class="text-slate-600 hover:text-slate-900 font-bold text-base py-2 px-4 cursor-pointer">
+          🏠 מסך הבית
+        </button>
+      </div>
+    </section>
+
+    <!-- SCREEN 5: EMOTIONS GALLERY -->
+    <section id="screen-gallery" class="hidden flex-col gap-4 animate-pop">
+      <div class="flex items-center justify-between gap-3 bg-white/90 rounded-3xl p-4 sm:px-6 border border-emerald-200 shadow-sm">
+        <h2 class="text-xl sm:text-2xl font-extrabold text-slate-800">📚 כל 20 הרגשות</h2>
+        <button id="btn-gallery-back" type="button" class="bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold px-5 py-2.5 rounded-2xl shadow-md cursor-pointer btn-3d">
+          חזרה ←
+        </button>
+      </div>
+      <div id="gallery-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Populated dynamically -->
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. DATASET: 20 EMOTIONS & MATCHING SITUATIONS (10 SAME BOY + 10 DIVERSE)
+    // =========================================================================
+    const EMOTIONS_DATA = [
+      {
+        id: 1,
+        emotion: "שמח",
+        situation: "אבא חזר הביתה מהעבודה עם חיבוק גדול.",
+        group: "same",
+        emotionImg: "images/olam-haregashot/img-01.jpg",
+        situationImg: "images/olam-haregashot/img-05.jpg"
+      },
+      {
+        id: 2,
+        emotion: "עצוב",
+        situation: "הבלון האדום האהוב ברח מהיד ועף גבוה לשמיים.",
+        group: "same",
+        emotionImg: "images/olam-haregashot/img-04.jpg",
+        situationImg: "images/olam-haregashot/img-06.jpg"
+      },
+      {
+        id: 3,
+        emotion: "כועסת",
+        situation: "ילד אחר חטף לה את המשחק מהיד בלי לבקש רשות.",
+        group: "diverse",
+        emotionImg: "images/olam-haregashot/img-02.jpg",
+        situationImg: "images/olam-haregashot/img-14.jpg"
+      },
+      {
+        id: 4,
+        emotion: "מאוכזב",
+        situation: "הוא רוצה לקנות ממתק בסופר, אבל אמא לא מרשה לו.",
+        group: "same",
+        emotionImg: "images/olam-haregashot/img-15.jpg",
+        situationImg: "images/olam-haregashot/img-07.jpg"
+      },
+      {
+        id: 5,
+        emotion: "מפחד",
+        situation: "בחוץ יש רעמים חזקים וברקים והחדר חשוך.",
+        group: "same",
+        emotionImg: "images/olam-haregashot/img-09.jpg",
+        situationImg: "images/olam-haregashot/img-11.jpg"
+      },
+      {
+        id: 6,
+        emotion: "מופתע",
+        situation: "סבא וסבתא הגיעו פתאום לביקור בבית בלי להודיע מראש.",
+        group: "diverse",
+        emotionImg: "images/olam-haregashot/img-03.jpg",
+        situationImg: "images/olam-haregashot/img-16.jpg"
+      },
+      {
+        id: 7,
+        emotion: "גאה",
+        situation: "הוא צייר ציור יפה בעצמו ואמא ואבא תלו אותו על המקרר.",
+        group: "same",
+        emotionImg: "images/olam-haregashot/img-08.jpg",
+        situationImg: "images/olam-haregashot/img-13.jpg"
+      },
+      {
+        id: 8,
+        emotion: "מתביישת",
+        situation: "הגיעו הביתה אורחים חדשים שהיא עדיין לא מכירה.",
+        group: "diverse",
+        emotionImg: "images/olam-haregashot/img-17.jpg",
+        situationImg: "images/olam-haregashot/img-18.jpg"
+      },
+      {
+        id: 9,
+        emotion: "נרגש",
+        situation: "היום חוגגים לו יום הולדת וכל החברים עומדים להגיע בעוד רגע.",
+        group: "same",
+        emotionImg: "images/olam-haregashot/img-19.jpg",
+        situationImg: "images/olam-haregashot/img-20.jpg"
+      },
+      {
+        id: 10,
+        emotion: "מקנא",
+        situation: "לחבר בגן יש צעצוע חדש ומגניב שגם הוא מאוד רוצה.",
+        group: "diverse",
+        emotionImg: "images/olam-haregashot/img-21.jpg",
+        situationImg: "images/olam-haregashot/img-22.jpg"
+      },
+      {
+        id: 11,
+        emotion: "מתוסכל",
+        situation: "המגדל שהוא מנסה לבנות מקוביות נופל ומתפרק שוב ושוב.",
+        group: "same",
+        emotionImg: "images/olam-haregashot/img-23.jpg",
+        situationImg: "images/olam-haregashot/img-24.jpg"
+      },
+      {
+        id: 12,
+        emotion: "משועממת",
+        situation: "היא מחכה כבר הרבה זמן בתור ארוך ואין לה מה לעשות.",
+        group: "diverse",
+        emotionImg: "images/olam-haregashot/img-25.jpg",
+        situationImg: "images/olam-haregashot/img-26.jpg"
+      },
+      {
+        id: 13,
+        emotion: "עייף",
+        situation: "הוא שיחק והתרוצץ כל היום ועכשיו העיניים שלו נעצמות והוא מפהק.",
+        group: "same",
+        emotionImg: "images/olam-haregashot/img-27.jpg",
+        situationImg: "images/olam-haregashot/img-28.jpg"
+      },
+      {
+        id: 14,
+        emotion: "מבולבל",
+        situation: "הוא מנסה להרכיב פאזל חדש ולא מבין איפה כל חלק מתאים.",
+        group: "diverse",
+        emotionImg: "images/olam-haregashot/img-29.jpg",
+        situationImg: "images/olam-haregashot/img-30.jpg"
+      },
+      {
+        id: 15,
+        emotion: "נגעל",
+        situation: "הוא פתח את קופסת האוכל ומצא בפנים פרי רקוב עם ריח רע.",
+        group: "same",
+        emotionImg: "images/olam-haregashot/img-10.jpg",
+        situationImg: "images/olam-haregashot/img-12.jpg"
+      },
+      {
+        id: 16,
+        emotion: "בודדה",
+        situation: "בהפסקה כל הילדים משחקים ביחד ואף אחד לא הזמין אותה להצטרף.",
+        group: "diverse",
+        emotionImg: "images/olam-haregashot/img-31.jpg",
+        situationImg: "images/olam-haregashot/img-32.jpg"
+      },
+      {
+        id: 17,
+        emotion: "דואג",
+        situation: "אמא מאחרת קצת לאסוף אותו מהגן והוא מחכה לראות מתי היא תגיע.",
+        group: "diverse",
+        emotionImg: "images/olam-haregashot/img-33.jpg",
+        situationImg: "images/olam-haregashot/img-34.jpg"
+      },
+      {
+        id: 18,
+        emotion: "רגוע",
+        situation: "הוא שוכב מתחת לשמיכה נעימה ומקשיב לסיפור לפני השינה.",
+        group: "same",
+        emotionImg: "images/olam-haregashot/img-35.jpg",
+        situationImg: "images/olam-haregashot/img-36.jpg"
+      },
+      {
+        id: 19,
+        emotion: "סקרנית",
+        situation: "היא מצאה בגינה קופסה מסתורית וסגורה ותוהה מה יש בפנים.",
+        group: "diverse",
+        emotionImg: "images/olam-haregashot/img-37.jpg",
+        situationImg: "images/olam-haregashot/img-38.jpg"
+      },
+      {
+        id: 20,
+        emotion: "מתחרט",
+        situation: "הוא הפיל ושבר בטעות את הכוס האהובה של אמא.",
+        group: "diverse",
+        emotionImg: "images/olam-haregashot/img-39.jpg",
+        situationImg: "images/olam-haregashot/img-40.jpg"
+      }
+    ];
+
+    const PRAISE_PHRASES = [
+      "כל הכבוד! 🌟",
+      "מעולה! 🎉",
+      "איזה יופי! 👏",
+      "מצוין! ✨",
+      "אלופה! 🏆"
+    ];
+
+    const RETRY_PHRASES = [
+      "כמעט! נסי שוב 🌈",
+      "אופס, נסי תמונה אחרת 💡",
+      "עוד ניסיון! 💪"
+    ];
+
+    const PAIR_SYMBOLS = ["⭐", "❤️", "🌈"];
+
+    // =========================================================================
+    // 2. SOUND EFFECTS ENGINE (WEB AUDIO API ONLY — NO TTS READ-ALOUD)
+    // =========================================================================
+    let audioCtx = null;
+
+    function ensureAudioCtx() {
+      if (!state.soundEnabled) return null;
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) {
+          audioCtx = new AudioContextClass();
+        }
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function playTone(freq, duration, type = "sine", startTimeOffset = 0, volume = 0.16) {
+      const ctx = ensureAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime + startTimeOffset;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(volume, now + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    }
+
+    function playSound(kind) {
+      if (!state.soundEnabled) return;
+      if (kind === "tap") {
+        playTone(520, 0.08, "triangle", 0, 0.10);
+      } else if (kind === "correct") {
+        playTone(523.25, 0.14, "sine", 0, 0.16);
+        playTone(659.25, 0.14, "sine", 0.11, 0.16);
+        playTone(783.99, 0.24, "sine", 0.22, 0.18);
+      } else if (kind === "wrong") {
+        playTone(300, 0.14, "triangle", 0, 0.12);
+        playTone(250, 0.18, "triangle", 0.12, 0.10);
+      } else if (kind === "victory") {
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((n, i) => playTone(n, 0.22, "triangle", i * 0.11, 0.18));
+      }
+    }
+
+    function fireConfetti(big = false) {
+      if (typeof confetti !== "function") return;
+      confetti({
+        particleCount: big ? 95 : 36,
+        spread: big ? 85 : 55,
+        origin: { y: big ? 0.55 : 0.68 },
+        colors: ["#F59E0B", "#22C55E", "#3B82F6", "#EC4899", "#A855F7"]
+      });
+    }
+
+    // =========================================================================
+    // 3. STATE MANAGEMENT
+    // =========================================================================
+    const state = {
+      screen: "home",
+      pack: "all",
+      soundEnabled: true,
+      showText: false, // Default OFF: big pictures first for pre-readers!
+      totalStars: 0,
+      lastMode: "mode1",
+
+      // Mode 1 state
+      m1Queue: [],
+      m1Index: 0,
+      m1Locked: false,
+      m1HadWrongThisRound: false,
+      m1StarsThisGame: 0,
+      m1FirstTryCount: 0,
+      m1CurrentChoices: [],
+
+      // Mode 2 state
+      m2Sets: [],
+      m2SetIndex: 0,
+      m2SelectedEmotionId: null,
+      m2SelectedSituationId: null,
+      m2MatchedIds: [],
+      m2StarsThisGame: 0,
+      m2FirstTryPairs: 0,
+      m2TotalPairs: 0,
+      m2WrongForEmotion: {},
+      m2ShuffledSituations: []
+    };
+
+    function loadSavedPrefs() {
+      try {
+        const savedStars = parseInt(localStorage.getItem("emotions_total_stars") || "0", 10);
+        if (!isNaN(savedStars) && savedStars >= 0) state.totalStars = savedStars;
+        const savedSound = localStorage.getItem("emotions_sound");
+        if (savedSound !== null) state.soundEnabled = savedSound === "1";
+        const savedText = localStorage.getItem("emotions_show_text_v2");
+        if (savedText !== null) state.showText = savedText === "1";
+      } catch (e) {}
+    }
+
+    function savePrefs() {
+      try {
+        localStorage.setItem("emotions_total_stars", String(state.totalStars));
+        localStorage.setItem("emotions_sound", state.soundEnabled ? "1" : "0");
+        localStorage.setItem("emotions_show_text_v2", state.showText ? "1" : "0");
+      } catch (e) {}
+    }
+
+    function addStar(count = 1) {
+      state.totalStars += count;
+      savePrefs();
+      document.getElementById("total-stars-count").textContent = String(state.totalStars);
+    }
+
+    function shuffle(arr) {
+      const copy = arr.slice();
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function getActivePool() {
+      if (state.pack === "same") return EMOTIONS_DATA.filter(x => x.group === "same");
+      if (state.pack === "diverse") return EMOTIONS_DATA.filter(x => x.group === "diverse");
+      return EMOTIONS_DATA.slice();
+    }
+
+    // =========================================================================
+    // 4. NAVIGATION & HEADER UI
+    // =========================================================================
+    function showScreen(name) {
+      state.screen = name;
+      const screens = ["home", "mode1", "mode2", "victory", "gallery"];
+      screens.forEach(s => {
+        const el = document.getElementById("screen-" + s);
+        if (!el) return;
+        if (s === name) {
+          el.classList.remove("hidden");
+          el.classList.add("flex");
+        } else {
+          el.classList.add("hidden");
+          el.classList.remove("flex");
+        }
+      });
+
+      const homeBtn = document.getElementById("btn-home-nav");
+      if (name === "home") {
+        homeBtn.classList.add("hidden");
+        homeBtn.classList.remove("flex");
+      } else {
+        homeBtn.classList.remove("hidden");
+        homeBtn.classList.add("flex");
+      }
+
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function updateHeaderControls() {
+      document.getElementById("total-stars-count").textContent = String(state.totalStars);
+      document.getElementById("icon-sound").textContent = state.soundEnabled ? "🔊" : "🔇";
+      document.getElementById("text-labels").textContent = state.showText ? "כיתוב: גלוי" : "כיתוב: מוסתר";
+      document.getElementById("icon-labels").textContent = state.showText ? "🏷️" : "🙈";
+
+      const labelBtn = document.getElementById("btn-toggle-labels");
+      if (state.showText) {
+        labelBtn.className = "flex items-center gap-1.5 bg-sky-50 hover:bg-sky-100 border-2 border-sky-200 text-sky-800 font-bold px-3 py-1.5 rounded-full text-xs sm:text-sm cursor-pointer btn-3d";
+      } else {
+        labelBtn.className = "flex items-center gap-1.5 bg-slate-50 hover:bg-slate-100 border-2 border-slate-200 text-slate-600 font-bold px-3 py-1.5 rounded-full text-xs sm:text-sm cursor-pointer btn-3d";
+      }
+
+      // Sync optional text visibility in active screens
+      document.querySelectorAll(".optional-caption").forEach(el => {
+        el.classList.toggle("hidden", !state.showText);
+      });
+      const m1Lbl = document.getElementById("m1-emotion-label");
+      if (m1Lbl && !state.m1Locked) {
+        m1Lbl.classList.toggle("hidden", !state.showText);
+      }
+    }
+
+    function updatePackButtons() {
+      document.querySelectorAll(".pack-btn").forEach(btn => {
+        const active = btn.getAttribute("data-pack") === state.pack;
+        if (active) {
+          btn.className = "pack-btn px-4 py-2 rounded-2xl font-bold text-sm cursor-pointer btn-3d bg-amber-500 text-white shadow-md";
+        } else {
+          btn.className = "pack-btn px-4 py-2 rounded-2xl font-bold text-sm cursor-pointer btn-3d bg-amber-50 text-amber-900 border-2 border-amber-200 hover:bg-amber-100";
+        }
+      });
+    }
+
+    // =========================================================================
+    // 5. MODE 1: 1 BIG EMOTION -> 3 BIG SITUATIONS
+    // =========================================================================
+    function startMode1() {
+      state.lastMode = "mode1";
+      const pool = shuffle(getActivePool());
+      state.m1Queue = pool.slice(0, Math.min(10, pool.length));
+      state.m1Index = 0;
+      state.m1StarsThisGame = 0;
+      state.m1FirstTryCount = 0;
+      showScreen("mode1");
+      renderMode1Round();
+    }
+
+    function renderMode1Round() {
+      const target = state.m1Queue[state.m1Index];
+      state.m1Locked = false;
+      state.m1HadWrongThisRound = false;
+
+      const total = state.m1Queue.length;
+      const currentNum = state.m1Index + 1;
+      document.getElementById("m1-progress-text").textContent = `${currentNum} / ${total}`;
+      document.getElementById("m1-progress-bar").style.width = `${Math.round((currentNum / total) * 100)}%`;
+      document.getElementById("m1-round-stars").textContent = `⭐ ${state.m1StarsThisGame}`;
+
+      const pill = document.getElementById("m1-feedback-pill");
+      pill.textContent = "👆 איזו תמונה מתאימה?";
+      pill.className = "toast-banner px-5 py-1.5 rounded-full font-extrabold text-base sm:text-lg bg-sky-100 text-sky-900";
+      document.getElementById("m1-next-btn").classList.add("hidden");
+
+      const emoImg = document.getElementById("m1-emotion-img");
+      emoImg.src = target.emotionImg;
+      emoImg.alt = target.emotion;
+
+      const emoLabel = document.getElementById("m1-emotion-label");
+      emoLabel.textContent = target.emotion;
+      emoLabel.classList.toggle("hidden", !state.showText);
+
+      const sameGroupPool = EMOTIONS_DATA.filter(x => x.group === target.group && x.id !== target.id);
+      const distractors = shuffle(sameGroupPool).slice(0, 2);
+      state.m1CurrentChoices = shuffle([target, ...distractors]);
+
+      const choicesEl = document.getElementById("m1-choices");
+      choicesEl.innerHTML = "";
+
+      state.m1CurrentChoices.forEach(item => {
+        const card = document.createElement("div");
+        card.className = "game-card game-card-interactive p-2 sm:p-2.5 flex flex-col gap-2 cursor-pointer justify-center relative animate-pop";
+        card.setAttribute("data-choice-id", String(item.id));
+        card.setAttribute("role", "button");
+        card.setAttribute("tabindex", "0");
+
+        card.innerHTML = `
+          <div class="img-frame w-full aspect-[4/4.5] border-2 border-slate-100">
+            <img src="${item.situationImg}" alt="${item.situation}" />
+          </div>
+          <p class="optional-caption ${state.showText ? '' : 'hidden'} text-slate-700 font-bold text-xs sm:text-sm leading-snug text-center px-1 pb-1">
+            ${item.situation}
+          </p>
+          <span class="m1-check-badge hidden absolute top-3 left-3 w-11 h-11 rounded-full bg-emerald-500 text-white text-2xl font-extrabold items-center justify-center shadow-lg">✓</span>
+        `;
+
+        card.addEventListener("click", () => handleMode1Choice(item.id, card));
+        card.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            handleMode1Choice(item.id, card);
+          }
+        });
+
+        choicesEl.appendChild(card);
+      });
+    }
+
+    function handleMode1Choice(choiceId, cardEl) {
+      if (state.m1Locked) return;
+      const target = state.m1Queue[state.m1Index];
+      const pill = document.getElementById("m1-feedback-pill");
+
+      if (choiceId === target.id) {
+        state.m1Locked = true;
+        playSound("correct");
+        cardEl.classList.add("card-correct");
+        cardEl.classList.remove("game-card-interactive");
+
+        const badge = cardEl.querySelector(".m1-check-badge");
+        if (badge) {
+          badge.classList.remove("hidden");
+          badge.classList.add("flex");
+        }
+
+        document.querySelectorAll("#m1-choices [data-choice-id]").forEach(el => {
+          if (el !== cardEl) el.classList.add("card-dimmed");
+        });
+
+        state.m1StarsThisGame += 1;
+        if (!state.m1HadWrongThisRound) state.m1FirstTryCount += 1;
+        addStar(1);
+        document.getElementById("m1-round-stars").textContent = `⭐ ${state.m1StarsThisGame}`;
+
+        const praise = PRAISE_PHRASES[Math.floor(Math.random() * PRAISE_PHRASES.length)];
+        pill.textContent = praise;
+        pill.className = "toast-banner px-6 py-1.5 rounded-full font-extrabold text-lg sm:text-xl bg-emerald-100 text-emerald-900";
+
+        fireConfetti(false);
+
+        const nextBtn = document.getElementById("m1-next-btn");
+        nextBtn.textContent = state.m1Index + 1 < state.m1Queue.length ? "הבא! ←" : "🏆 סיום!";
+        nextBtn.classList.remove("hidden");
+      } else {
+        state.m1HadWrongThisRound = true;
+        playSound("wrong");
+        cardEl.classList.remove("card-wrong");
+        void cardEl.offsetWidth;
+        cardEl.classList.add("card-wrong", "card-dimmed");
+
+        const retry = RETRY_PHRASES[Math.floor(Math.random() * RETRY_PHRASES.length)];
+        pill.textContent = retry;
+        pill.className = "toast-banner px-5 py-1.5 rounded-full font-extrabold text-base sm:text-lg bg-orange-100 text-orange-900";
+      }
+    }
+
+    function nextMode1Round() {
+      playSound("tap");
+      if (state.m1Index + 1 < state.m1Queue.length) {
+        state.m1Index += 1;
+        renderMode1Round();
+      } else {
+        showVictory(state.m1StarsThisGame, state.m1FirstTryCount, state.m1Queue.length);
+      }
+    }
+
+    // =========================================================================
+    // 6. MODE 2: 3 BIG EMOTIONS OVER 3 BIG SITUATIONS
+    // =========================================================================
+    function buildMode2Sets() {
+      const samePool = shuffle(EMOTIONS_DATA.filter(x => x.group === "same"));
+      const divPool = shuffle(EMOTIONS_DATA.filter(x => x.group === "diverse"));
+      const sets = [];
+
+      if (state.pack === "same") {
+        for (let i = 0; i + 3 <= samePool.length; i += 3) {
+          sets.push(samePool.slice(i, i + 3));
+        }
+      } else if (state.pack === "diverse") {
+        for (let i = 0; i + 3 <= divPool.length; i += 3) {
+          sets.push(divPool.slice(i, i + 3));
+        }
+      } else {
+        sets.push(samePool.slice(0, 3));
+        sets.push(divPool.slice(0, 3));
+        sets.push(samePool.slice(3, 6));
+        sets.push(divPool.slice(3, 6));
+        sets.push(samePool.slice(6, 9));
+      }
+      return sets;
+    }
+
+    function startMode2() {
+      state.lastMode = "mode2";
+      state.m2Sets = buildMode2Sets();
+      state.m2SetIndex = 0;
+      state.m2StarsThisGame = 0;
+      state.m2FirstTryPairs = 0;
+      state.m2TotalPairs = state.m2Sets.length * 3;
+      showScreen("mode2");
+      renderMode2Set();
+    }
+
+    function renderMode2Set() {
+      const currentSet = state.m2Sets[state.m2SetIndex];
+      state.m2SelectedEmotionId = null;
+      state.m2SelectedSituationId = null;
+      state.m2MatchedIds = [];
+      state.m2WrongForEmotion = {};
+
+      let shuffledSit = shuffle(currentSet);
+      if (shuffledSit.every((item, idx) => item.id === currentSet[idx].id)) {
+        shuffledSit = [shuffledSit[1], shuffledSit[2], shuffledSit[0]];
+      }
+      state.m2ShuffledSituations = shuffledSit;
+
+      const totalSets = state.m2Sets.length;
+      const setNum = state.m2SetIndex + 1;
+      document.getElementById("m2-progress-text").textContent = `${setNum} / ${totalSets}`;
+      document.getElementById("m2-progress-bar").style.width = `${Math.round((setNum / totalSets) * 100)}%`;
+      document.getElementById("m2-round-stars").textContent = `⭐ ${state.m2StarsThisGame}`;
+
+      const pill = document.getElementById("m2-feedback-pill");
+      pill.textContent = "🧩 חברי זוגות!";
+      pill.className = "toast-banner px-5 py-1.5 rounded-full font-extrabold text-base sm:text-lg bg-violet-100 text-violet-900 text-center";
+      document.getElementById("m2-next-btn").classList.add("hidden");
+
+      const emoCol = document.getElementById("m2-emotions-col");
+      const sitCol = document.getElementById("m2-situations-col");
+      emoCol.innerHTML = "";
+      sitCol.innerHTML = "";
+
+      currentSet.forEach(item => {
+        const card = document.createElement("div");
+        card.className = "game-card game-card-interactive p-1.5 sm:p-2 flex flex-col items-center gap-1.5 cursor-pointer relative animate-pop";
+        card.setAttribute("data-m2-emo", String(item.id));
+        card.setAttribute("role", "button");
+        card.setAttribute("tabindex", "0");
+
+        card.innerHTML = `
+          <div class="img-frame w-full aspect-[4/4.3] border-2 border-amber-100">
+            <img src="${item.emotionImg}" alt="${item.emotion}" />
+          </div>
+          <div class="optional-caption ${state.showText ? '' : 'hidden'} text-sm sm:text-base font-extrabold text-slate-800 pb-0.5">${item.emotion}</div>
+          <span class="pair-badge hidden absolute top-2.5 left-2.5 w-10 h-10 rounded-full font-extrabold text-lg items-center justify-center shadow-lg">⭐</span>
+        `;
+
+        card.addEventListener("click", () => selectMode2Emotion(item.id));
+        emoCol.appendChild(card);
+      });
+
+      state.m2ShuffledSituations.forEach(item => {
+        const card = document.createElement("div");
+        card.className = "game-card game-card-interactive p-1.5 sm:p-2 flex flex-col items-center gap-1.5 cursor-pointer relative animate-pop";
+        card.setAttribute("data-m2-sit", String(item.id));
+        card.setAttribute("role", "button");
+        card.setAttribute("tabindex", "0");
+
+        card.innerHTML = `
+          <div class="img-frame w-full aspect-[4/4.3] border-2 border-sky-100">
+            <img src="${item.situationImg}" alt="${item.situation}" />
+          </div>
+          <p class="optional-caption ${state.showText ? '' : 'hidden'} text-xs sm:text-sm font-bold text-slate-700 text-center leading-tight px-1 pb-0.5">${item.situation}</p>
+          <span class="pair-badge hidden absolute top-2.5 left-2.5 w-10 h-10 rounded-full font-extrabold text-lg items-center justify-center shadow-lg">⭐</span>
+        `;
+
+        card.addEventListener("click", () => selectMode2Situation(item.id));
+        sitCol.appendChild(card);
+      });
+    }
+
+    function selectMode2Emotion(id) {
+      if (state.m2MatchedIds.includes(id)) return;
+      playSound("tap");
+
+      state.m2SelectedEmotionId = state.m2SelectedEmotionId === id ? null : id;
+      refreshMode2Highlights();
+
+      if (state.m2SelectedEmotionId !== null && state.m2SelectedSituationId !== null) {
+        checkMode2Pair();
+      }
+    }
+
+    function selectMode2Situation(id) {
+      if (state.m2MatchedIds.includes(id)) return;
+      playSound("tap");
+
+      state.m2SelectedSituationId = state.m2SelectedSituationId === id ? null : id;
+      refreshMode2Highlights();
+
+      if (state.m2SelectedEmotionId !== null && state.m2SelectedSituationId !== null) {
+        checkMode2Pair();
+      }
+    }
+
+    function refreshMode2Highlights() {
+      document.querySelectorAll("[data-m2-emo]").forEach(el => {
+        const id = Number(el.getAttribute("data-m2-emo"));
+        el.classList.toggle("card-selected", id === state.m2SelectedEmotionId);
+      });
+      document.querySelectorAll("[data-m2-sit]").forEach(el => {
+        const id = Number(el.getAttribute("data-m2-sit"));
+        el.classList.toggle("card-selected", id === state.m2SelectedSituationId);
+      });
+    }
+
+    function checkMode2Pair() {
+      const emoId = state.m2SelectedEmotionId;
+      const sitId = state.m2SelectedSituationId;
+      const emoEl = document.querySelector(`[data-m2-emo="${emoId}"]`);
+      const sitEl = document.querySelector(`[data-m2-sit="${sitId}"]`);
+      const pill = document.getElementById("m2-feedback-pill");
+
+      if (emoId === sitId) {
+        const pairIdx = state.m2MatchedIds.length;
+        state.m2MatchedIds.push(emoId);
+        state.m2SelectedEmotionId = null;
+        state.m2SelectedSituationId = null;
+        refreshMode2Highlights();
+
+        playSound("correct");
+        state.m2StarsThisGame += 1;
+        if (!state.m2WrongForEmotion[emoId]) state.m2FirstTryPairs += 1;
+        addStar(1);
+        document.getElementById("m2-round-stars").textContent = `⭐ ${state.m2StarsThisGame}`;
+
+        const matchClass = `card-matched-${pairIdx}`;
+        const badgeClass = `badge-pair-${pairIdx}`;
+        const symbol = PAIR_SYMBOLS[pairIdx] || "✓";
+
+        [emoEl, sitEl].forEach(el => {
+          if (!el) return;
+          el.classList.remove("game-card-interactive", "card-selected");
+          el.classList.add(matchClass);
+          const badge = el.querySelector(".pair-badge");
+          if (badge) {
+            badge.classList.remove("hidden");
+            badge.classList.add("flex", badgeClass);
+            badge.textContent = symbol;
+          }
+        });
+
+        if (state.m2MatchedIds.length === 3) {
+          pill.textContent = "כל הכבוד! 🎉";
+          pill.className = "toast-banner px-6 py-1.5 rounded-full font-extrabold text-lg sm:text-xl bg-emerald-100 text-emerald-900 text-center";
+          fireConfetti(false);
+          const nextBtn = document.getElementById("m2-next-btn");
+          nextBtn.textContent = state.m2SetIndex + 1 < state.m2Sets.length ? "הבא! ←" : "🏆 סיום!";
+          nextBtn.classList.remove("hidden");
+        } else {
+          pill.textContent = PRAISE_PHRASES[Math.floor(Math.random() * PRAISE_PHRASES.length)];
+          pill.className = "toast-banner px-6 py-1.5 rounded-full font-extrabold text-base sm:text-lg bg-emerald-100 text-emerald-900 text-center";
+        }
+      } else {
+        state.m2WrongForEmotion[emoId] = true;
+        playSound("wrong");
+        [emoEl, sitEl].forEach(el => {
+          if (!el) return;
+          el.classList.remove("card-wrong");
+          void el.offsetWidth;
+          el.classList.add("card-wrong");
+        });
+        pill.textContent = RETRY_PHRASES[Math.floor(Math.random() * RETRY_PHRASES.length)];
+        pill.className = "toast-banner px-5 py-1.5 rounded-full font-extrabold text-base sm:text-lg bg-orange-100 text-orange-900 text-center";
+
+        setTimeout(() => {
+          state.m2SelectedEmotionId = null;
+          state.m2SelectedSituationId = null;
+          refreshMode2Highlights();
+          [emoEl, sitEl].forEach(el => {
+            if (el) el.classList.remove("card-wrong");
+          });
+        }, 480);
+      }
+    }
+
+    function nextMode2Set() {
+      playSound("tap");
+      if (state.m2SetIndex + 1 < state.m2Sets.length) {
+        state.m2SetIndex += 1;
+        renderMode2Set();
+      } else {
+        showVictory(state.m2StarsThisGame, state.m2FirstTryPairs, state.m2TotalPairs);
+      }
+    }
+
+    // =========================================================================
+    // 7. VICTORY & GALLERY SCREENS
+    // =========================================================================
+    function showVictory(starsEarned, firstTry, totalItems) {
+      playSound("victory");
+      fireConfetti(true);
+      const pct = totalItems > 0 ? Math.round((firstTry / totalItems) * 100) : 100;
+      document.getElementById("victory-stars").textContent = `⭐ ${starsEarned}`;
+      document.getElementById("victory-accuracy").textContent = `${pct}%`;
+      showScreen("victory");
+    }
+
+    function renderGallery() {
+      const grid = document.getElementById("gallery-grid");
+      grid.innerHTML = "";
+      EMOTIONS_DATA.forEach(item => {
+        const card = document.createElement("div");
+        card.className = "game-card p-3 flex flex-col gap-2.5";
+        card.innerHTML = `
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="img-frame aspect-[4/4.3] border-2 border-amber-100">
+              <img src="${item.emotionImg}" alt="${item.emotion}" />
+            </div>
+            <div class="img-frame aspect-[4/4.3] border-2 border-sky-100">
+              <img src="${item.situationImg}" alt="${item.situation}" />
+            </div>
+          </div>
+          <div class="flex items-center justify-between gap-2 px-1">
+            <span class="bg-amber-100 text-amber-900 font-extrabold px-3 py-0.5 rounded-full text-base">${item.emotion}</span>
+            <p class="optional-caption ${state.showText ? '' : 'hidden'} text-slate-600 font-bold text-xs sm:text-sm flex-1 text-left">${item.situation}</p>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    // =========================================================================
+    // 8. INITIALIZATION & EVENT LISTENERS
+    // =========================================================================
+    function init() {
+      loadSavedPrefs();
+      updateHeaderControls();
+      updatePackButtons();
+
+      document.getElementById("btn-home-nav").addEventListener("click", () => {
+        playSound("tap");
+        showScreen("home");
+      });
+
+      document.getElementById("btn-toggle-sound").addEventListener("click", () => {
+        state.soundEnabled = !state.soundEnabled;
+        savePrefs();
+        updateHeaderControls();
+        if (state.soundEnabled) playSound("tap");
+      });
+
+      document.getElementById("btn-toggle-labels").addEventListener("click", () => {
+        playSound("tap");
+        state.showText = !state.showText;
+        savePrefs();
+        updateHeaderControls();
+      });
+
+      document.querySelectorAll(".pack-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          playSound("tap");
+          state.pack = btn.getAttribute("data-pack");
+          updatePackButtons();
+        });
+      });
+
+      document.getElementById("btn-start-mode1").addEventListener("click", () => {
+        playSound("tap");
+        startMode1();
+      });
+
+      document.getElementById("btn-start-mode2").addEventListener("click", () => {
+        playSound("tap");
+        startMode2();
+      });
+
+      document.getElementById("m1-next-btn").addEventListener("click", nextMode1Round);
+      document.getElementById("m2-next-btn").addEventListener("click", nextMode2Set);
+
+      document.getElementById("btn-play-again").addEventListener("click", () => {
+        playSound("tap");
+        if (state.lastMode === "mode1") startMode1();
+        else startMode2();
+      });
+
+      document.getElementById("btn-switch-mode").addEventListener("click", () => {
+        playSound("tap");
+        if (state.lastMode === "mode1") startMode2();
+        else startMode1();
+      });
+
+      document.getElementById("btn-victory-home").addEventListener("click", () => {
+        playSound("tap");
+        showScreen("home");
+      });
+
+      document.getElementById("btn-open-gallery").addEventListener("click", () => {
+        playSound("tap");
+        renderGallery();
+        showScreen("gallery");
+      });
+
+      document.getElementById("btn-gallery-back").addEventListener("click", () => {
+        playSound("tap");
+        showScreen("home");
+      });
+    }
+
+    window.addEventListener("DOMContentLoaded", init);
+  </script>
+</body>
+</html>
