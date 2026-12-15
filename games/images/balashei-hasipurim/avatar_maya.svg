@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="מאיה הבלשית">
+  <defs>
+    <radialGradient id="skin" cx="45%" cy="38%" r="60%">
+      <stop offset="0%" stop-color="#ffe0c8"/>
+      <stop offset="70%" stop-color="#f7c4a0"/>
+      <stop offset="100%" stop-color="#e5a67c"/>
+    </radialGradient>
+    <linearGradient id="hair" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#7c4a2d"/>
+      <stop offset="100%" stop-color="#4a2815"/>
+    </linearGradient>
+    <linearGradient id="cap" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#e9c46a"/>
+      <stop offset="100%" stop-color="#c6933d"/>
+    </linearGradient>
+    <linearGradient id="vest" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#fb923c"/>
+      <stop offset="100%" stop-color="#d97706"/>
+    </linearGradient>
+    <linearGradient id="shirt" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#0284c7"/>
+    </linearGradient>
+    <linearGradient id="pants" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#3b82f6"/>
+      <stop offset="100%" stop-color="#1d4ed8"/>
+    </linearGradient>
+    <linearGradient id="notebook" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="100%" stop-color="#eab308"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Ponytails -->
+  <path d="M168 182c-46 12-62 56-34 86 20 22 44 4 46-24z" fill="url(#hair)"/>
+  <path d="M344 182c46 12 62 56 34 86-20 22-44 4-46-24z" fill="url(#hair)"/>
+  <circle cx="174" cy="186" r="11" fill="#f43f5e"/>
+  <circle cx="338" cy="186" r="11" fill="#f43f5e"/>
+
+  <!-- Shoes -->
+  <ellipse cx="218" cy="462" rx="34" ry="18" fill="#ef4444"/>
+  <ellipse cx="294" cy="462" rx="34" ry="18" fill="#ef4444"/>
+  <path d="M188 466h60v8c-20 6-40 6-60 0z" fill="#ffffff"/>
+  <path d="M264 466h60v8c-20 6-40 6-60 0z" fill="#ffffff"/>
+
+  <!-- Legs -->
+  <rect x="202" y="366" width="38" height="90" rx="18" fill="url(#pants)"/>
+  <rect x="272" y="366" width="38" height="90" rx="18" fill="url(#pants)"/>
+
+  <!-- Torso / Shirt & Detective Vest -->
+  <path d="M180 264c0-18 18-30 76-30s76 12 76 30l12 110c2 14-10 24-26 24H194c-16 0-28-10-26-24z" fill="url(#shirt)"/>
+  <path d="M184 252c14-10 34-14 48-14v158h-44c-12 0-20-8-18-20z" fill="url(#vest)"/>
+  <path d="M328 252c-14-10-34-14-48-14v158h44c12 0 20-8 18-20z" fill="url(#vest)"/>
+  <!-- Vest pockets -->
+  <rect x="192" y="328" width="30" height="28" rx="6" fill="#b45309" opacity="0.35"/>
+  <rect x="290" y="328" width="30" height="28" rx="6" fill="#b45309" opacity="0.35"/>
+
+  <!-- Arms & Hands -->
+  <path d="M182 268c-24 14-36 42-28 66 6 18 28 20 42 10" fill="none" stroke="url(#shirt)" stroke-width="28" stroke-linecap="round"/>
+  <circle cx="196" cy="342" r="18" fill="url(#skin)"/>
+
+  <path d="M330 268c24 14 38 40 30 62-6 18-26 22-40 12" fill="none" stroke="url(#shirt)" stroke-width="28" stroke-linecap="round"/>
+  <circle cx="322" cy="340" r="18" fill="url(#skin)"/>
+
+  <!-- Notebook & Pencil in hands -->
+  <g transform="translate(154 316) rotate(-12)">
+    <rect x="0" y="0" width="66" height="82" rx="10" fill="url(#notebook)" stroke="#a16207" stroke-width="4"/>
+    <line x1="12" y1="20" x2="54" y2="20" stroke="#a16207" stroke-width="4" stroke-linecap="round"/>
+    <line x1="12" y1="36" x2="54" y2="36" stroke="#a16207" stroke-width="4" stroke-linecap="round"/>
+    <line x1="12" y1="52" x2="42" y2="52" stroke="#a16207" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="10" cy="0" r="4" fill="#64748b"/>
+    <circle cx="24" cy="0" r="4" fill="#64748b"/>
+    <circle cx="38" cy="0" r="4" fill="#64748b"/>
+    <circle cx="52" cy="0" r="4" fill="#64748b"/>
+  </g>
+  <g transform="translate(306 300) rotate(26)">
+    <rect x="0" y="0" width="12" height="58" rx="4" fill="#f43f5e"/>
+    <polygon points="0,58 12,58 6,70" fill="#fde68a"/>
+    <polygon points="4,66 8,66 6,70" fill="#1e293b"/>
+  </g>
+
+  <!-- Neck & Head -->
+  <rect x="236" y="216" width="40" height="30" rx="14" fill="url(#skin)"/>
+  <circle cx="256" cy="154" r="82" fill="url(#skin)"/>
+  <!-- Ears -->
+  <circle cx="174" cy="162" r="16" fill="url(#skin)"/>
+  <circle cx="338" cy="162" r="16" fill="url(#skin)"/>
+
+  <!-- Hair Bangs -->
+  <path d="M174 146c4-46 40-76 82-76s78 30 82 76c-18-24-44-34-82-20-38-14-64-4-82 20z" fill="url(#hair)"/>
+
+  <!-- Eyes -->
+  <ellipse cx="226" cy="156" rx="14" ry="17" fill="#ffffff"/>
+  <ellipse cx="286" cy="156" rx="14" ry="17" fill="#ffffff"/>
+  <circle cx="228" cy="158" r="9.5" fill="#3b2f2f"/>
+  <circle cx="284" cy="158" r="9.5" fill="#3b2f2f"/>
+  <circle cx="231" cy="153" r="3.5" fill="#ffffff"/>
+  <circle cx="287" cy="153" r="3.5" fill="#ffffff"/>
+
+  <!-- Eyebrows, Rosy Cheeks, Smile -->
+  <path d="M210 132c10-6 22-6 30 0" fill="none" stroke="#4a2815" stroke-width="5" stroke-linecap="round"/>
+  <path d="M272 132c8-6 20-6 30 0" fill="none" stroke="#4a2815" stroke-width="5" stroke-linecap="round"/>
+  <ellipse cx="204" cy="180" rx="13" ry="8" fill="#fb7185" opacity="0.4"/>
+  <ellipse cx="308" cy="180" rx="13" ry="8" fill="#fb7185" opacity="0.4"/>
+  <path d="M249 170c4 5 10 5 14 0" fill="none" stroke="#d48a62" stroke-width="4" stroke-linecap="round"/>
+  <path d="M228 190c16 18 40 18 56 0" fill="none" stroke="#991b1b" stroke-width="6" stroke-linecap="round"/>
+
+  <!-- Detective Cap -->
+  <path d="M174 114c10-46 44-72 82-72s72 26 82 72z" fill="url(#cap)"/>
+  <ellipse cx="256" cy="116" rx="96" ry="16" fill="#b45309"/>
+  <path d="M174 110h164" stroke="#78350f" stroke-width="8" stroke-linecap="round"/>
+  <circle cx="256" cy="84" r="13" fill="#ffffff" stroke="#0284c7" stroke-width="4"/>
+  <circle cx="256" cy="84" r="5" fill="#0284c7"/>
+</svg>

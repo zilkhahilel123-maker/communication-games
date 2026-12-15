@@ -63,5 +63,17 @@ window.GAMES = [
     icon: '😊',
     bgGradient: 'linear-gradient(135deg, #fde68a 0%, #fbcfe8 55%, #bae6fd 100%)',
     dateAdded: '2026-12-13'
+  },
+  {
+    id: 'balashei-hasipurim',
+    title: 'מסלול בלשי הסיפורים',
+    subtitle: 'משחק לוח תלת-ממדי לזיהוי ותיקון פרטים חסרים בסיפורים מבית הספר',
+    file: 'games/balashei-hasipurim.html',
+    category: 'הבנת סיפור',
+    tags: ['סיפורים', 'שפה ותקשורת', 'מי מה איפה למה', 'הקראה', 'משחק לוח'],
+    age: 'גיל 7+',
+    icon: '🔍',
+    bgGradient: 'linear-gradient(135deg, #bae6fd 0%, #fef08a 55%, #bbf7d0 100%)',
+    dateAdded: '2026-12-15'
   }
 ];

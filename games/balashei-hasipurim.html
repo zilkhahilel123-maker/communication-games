@@ -1,0 +1,1792 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>מסלול בלשי הסיפורים 🔍</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Fredoka & Rubik -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Rubik:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Rubik', 'Fredoka', sans-serif;
+            background: radial-gradient(circle at top, #38bdf8 0%, #7dd3fc 35%, #bae6fd 68%, #86efac 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+            user-select: none;
+        }
+
+        h1, h2, h3, .font-display {
+            font-family: 'Fredoka', 'Rubik', sans-serif;
+        }
+
+        /* ==================== GLOSSY 3D TOY BUTTONS ==================== */
+        .btn-toy {
+            position: relative;
+            transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.12s ease, filter 0.15s ease;
+            box-shadow: 0 5px 0 rgba(0, 0, 0, 0.22), 0 8px 16px rgba(0, 0, 0, 0.15), inset 0 3px 0 rgba(255, 255, 255, 0.45);
+        }
+        .btn-toy:hover:not(:disabled) {
+            filter: brightness(1.05);
+            transform: translateY(-2px);
+            box-shadow: 0 7px 0 rgba(0, 0, 0, 0.22), 0 12px 22px rgba(0, 0, 0, 0.2), inset 0 3px 0 rgba(255, 255, 255, 0.55);
+        }
+        .btn-toy:active:not(:disabled) {
+            transform: translateY(4px) scale(0.98);
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.22), 0 3px 6px rgba(0, 0, 0, 0.15), inset 0 2px 0 rgba(255, 255, 255, 0.3);
+        }
+
+        /* ==================== 3D ISOMETRIC GAME BOARD ==================== */
+        .board-stage {
+            perspective: 1200px;
+            padding: 8px 6px 22px 6px;
+        }
+        .board-3d-plane {
+            position: relative;
+            transform: rotateX(15deg);
+            transform-style: preserve-3d;
+            border-radius: 32px;
+            box-shadow:
+                0 16px 0 #15803d,
+                0 26px 44px rgba(15, 23, 42, 0.34),
+                inset 0 0 0 6px rgba(255, 255, 255, 0.68);
+            overflow: visible;
+            transition: transform 0.4s ease;
+        }
+        @media (max-width: 640px) {
+            .board-3d-plane {
+                transform: rotateX(7deg);
+                box-shadow: 0 10px 0 #15803d, 0 18px 28px rgba(15, 23, 42, 0.3), inset 0 0 0 4px rgba(255, 255, 255, 0.68);
+            }
+        }
+        .board-bg-layer {
+            position: absolute;
+            inset: 0;
+            border-radius: 30px;
+            overflow: hidden;
+            z-index: 0;
+        }
+        .board-bg-layer img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            filter: saturate(1.12) contrast(1.03);
+        }
+        .board-bg-overlay {
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle at center, rgba(255,255,255,0.06) 0%, rgba(15,23,42,0.18) 100%);
+        }
+
+        /* Raised 3D Tile */
+        .tile-3d {
+            position: relative;
+            transform-style: preserve-3d;
+            border-radius: 22px;
+            box-shadow:
+                0 7px 0 rgba(15, 23, 42, 0.28),
+                0 12px 18px rgba(15, 23, 42, 0.24),
+                inset 0 3px 0 rgba(255, 255, 255, 0.82);
+            transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease;
+        }
+        .tile-3d.active-tile {
+            transform: translateY(-5px) scale(1.05);
+            box-shadow:
+                0 0 0 4px #fde047,
+                0 10px 0 rgba(180, 83, 9, 0.55),
+                0 16px 28px rgba(245, 158, 11, 0.55),
+                inset 0 3px 0 rgba(255, 255, 255, 0.9);
+            z-index: 20;
+        }
+
+        /* 3D Transparent Figurine Standing on Tile */
+        .figurine-wrap {
+            position: relative;
+            transform: rotateX(-15deg) translateY(-10px);
+            transform-origin: bottom center;
+            transition: transform 0.25s ease;
+            z-index: 30;
+        }
+        @media (max-width: 640px) {
+            .figurine-wrap {
+                transform: rotateX(-7deg) translateY(-6px);
+            }
+        }
+        .figurine-shadow {
+            position: absolute;
+            bottom: -2px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 72%;
+            height: 11px;
+            background: radial-gradient(ellipse at center, rgba(15,23,42,0.5) 0%, rgba(15,23,42,0) 75%);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+        .figurine-img {
+            filter: drop-shadow(0 6px 6px rgba(15, 23, 42, 0.35));
+            object-fit: contain;
+        }
+        @keyframes hop3D {
+            0%, 100% { transform: rotateX(-15deg) translateY(-10px) scale(1); }
+            45% { transform: rotateX(-15deg) translateY(-34px) scale(1.18); }
+            75% { transform: rotateX(-15deg) translateY(-14px) scale(0.95); }
+        }
+        .figurine-hop {
+            animation: hop3D 0.36s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        /* ==================== REAL 3D CSS DICE CUBE ==================== */
+        .dice-scene {
+            width: 58px;
+            height: 58px;
+            perspective: 260px;
+        }
+        .dice-cube-3d {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .dice-cube-3d.rolling {
+            animation: cubeSpin 0.45s linear infinite;
+        }
+        @keyframes cubeSpin {
+            0% { transform: rotateX(0deg) rotateY(0deg) rotateZ(0deg); }
+            100% { transform: rotateX(360deg) rotateY(360deg) rotateZ(180deg); }
+        }
+        .dice-face {
+            position: absolute;
+            width: 58px;
+            height: 58px;
+            border-radius: 12px;
+            background: linear-gradient(145deg, #ffffff 0%, #fef3c7 100%);
+            border: 3px solid #f59e0b;
+            box-shadow: inset 0 0 10px rgba(245, 158, 11, 0.25);
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            padding: 8px;
+            gap: 2px;
+            backface-visibility: hidden;
+        }
+        .pip {
+            width: 11px;
+            height: 11px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, #ea580c, #9a3412);
+            box-shadow: inset 0 1px 2px rgba(255,255,255,0.4);
+            place-self: center;
+        }
+        .face-front  { transform: rotateY(0deg) translateZ(29px); }
+        .face-back   { transform: rotateY(180deg) translateZ(29px); }
+        .face-right  { transform: rotateY(90deg) translateZ(29px); }
+        .face-left   { transform: rotateY(-90deg) translateZ(29px); }
+        .face-top    { transform: rotateX(90deg) translateZ(29px); }
+        .face-bottom { transform: rotateX(-90deg) translateZ(29px); }
+
+        /* ==================== PROGRESSIVE MYSTERY FOG & REVEAL ==================== */
+        .scene-frame {
+            position: relative;
+            overflow: hidden;
+            border-radius: 22px;
+            background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 55%, #4f46e5 100%);
+            box-shadow: inset 0 0 25px rgba(0,0,0,0.35), 0 8px 20px rgba(15,23,42,0.18);
+        }
+        .scene-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: filter 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
+        }
+        .mystery-fog-overlay {
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle at center, rgba(15, 23, 42, 0.12) 0%, rgba(15, 23, 42, 0.58) 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 22px;
+            transition: opacity 0.65s ease, transform 0.65s ease;
+            pointer-events: none;
+        }
+        .q-mark-3d {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 3.3rem;
+            font-weight: 900;
+            color: #fde047;
+            text-shadow: 0 5px 0 #b45309, 0 10px 20px rgba(0,0,0,0.55);
+            animation: qFloat3D 1.9s ease-in-out infinite;
+        }
+        .q-mark-3d:nth-child(2) { animation-delay: 0.3s; font-size: 4.1rem; }
+        .q-mark-3d:nth-child(3) { animation-delay: 0.6s; }
+        @keyframes qFloat3D {
+            0%, 100% { transform: translateY(0px) rotate(-6deg); }
+            50% { transform: translateY(-12px) rotate(6deg); }
+        }
+
+        /* Animated Magnifying Glass */
+        @keyframes lensOrbit {
+            0% { transform: translate(-14px, -8px) rotate(-10deg) scale(1); }
+            25% { transform: translate(14px, -10px) rotate(8deg) scale(1.08); }
+            50% { transform: translate(12px, 10px) rotate(12deg) scale(1); }
+            75% { transform: translate(-12px, 8px) rotate(-8deg) scale(1.08); }
+            100% { transform: translate(-14px, -8px) rotate(-10deg) scale(1); }
+        }
+        .lens-loader {
+            animation: lensOrbit 2.2s ease-in-out infinite;
+            filter: drop-shadow(0 0 18px rgba(250, 204, 21, 0.9));
+        }
+
+        /* Highlighted Vague Word (Hint) */
+        .vague-word {
+            transition: all 0.28s ease;
+            border-radius: 8px;
+        }
+        .vague-word.highlighted {
+            background: linear-gradient(180deg, #fef08a 0%, #fde047 100%);
+            color: #713f12;
+            padding: 2px 8px;
+            font-weight: 900;
+            box-shadow: 0 3px 0 #ca8a04, 0 0 14px rgba(250, 204, 21, 0.75);
+        }
+
+        /* Story Slot in Stage 2 */
+        .story-slot {
+            display: inline-block;
+            padding: 2px 11px;
+            margin: 0 3px;
+            border-radius: 11px;
+            font-weight: 800;
+            transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .story-slot.empty {
+            background-color: #fef08a;
+            color: #a16207;
+            border: 2px dashed #eab308;
+        }
+        .story-slot.filled {
+            background-color: #bbf7d0;
+            color: #14532d;
+            border: 2px solid #22c55e;
+            box-shadow: 0 2px 0 #16a34a;
+        }
+
+        /* Pop-in & Float */
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.92) translateY(16px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .pop-in { animation: popIn 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+        @keyframes floatSoft {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-7px); }
+        }
+        .float-soft { animation: floatSoft 3s ease-in-out infinite; }
+    </style>
+</head>
+<body class="text-slate-800 antialiased">
+
+    <!-- Confetti Canvas -->
+    <canvas id="confetti-canvas" class="fixed inset-0 pointer-events-none z-50 hidden"></canvas>
+
+    <!-- ==================== PLAYFUL STARTUP SPLASH SCREEN (FIRST LAUNCH ONLY) ==================== -->
+    <div id="splash-screen" class="fixed inset-0 bg-gradient-to-b from-sky-400 via-sky-300 to-emerald-300 z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white/95 backdrop-blur-md rounded-3xl border-4 border-white shadow-2xl max-w-md w-full p-8 text-center pop-in">
+            <div class="text-7xl mb-4 inline-block lens-loader">🔍</div>
+            <h1 class="text-3xl font-black text-sky-700 mb-2">מסלול בלשי הסיפורים</h1>
+            <p id="splash-subtitle" class="text-slate-600 font-bold text-base mb-5">
+                מכינים את לוח ההרפתקה...
+            </p>
+            <div class="w-full bg-sky-100 rounded-full h-5 overflow-hidden border-2 border-sky-300 mb-2 shadow-inner">
+                <div id="splash-progress-bar" class="bg-gradient-to-l from-amber-400 via-emerald-400 to-sky-500 h-full transition-all duration-400 rounded-full" style="width: 10%"></div>
+            </div>
+            <div id="splash-status-text" class="text-xs font-extrabold text-sky-700">מסדרים את הקלפים והדמויות...</div>
+        </div>
+    </div>
+
+    <!-- ==================== START SCREEN ==================== -->
+    <div id="start-screen" class="hidden min-h-screen flex items-center justify-center p-3 sm:p-5">
+        <div class="bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl border-4 border-white max-w-3xl w-full p-5 sm:p-8 text-center pop-in" style="box-shadow: 0 20px 50px rgba(15,23,42,0.22), inset 0 4px 0 rgba(255,255,255,0.9);">
+            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-gradient-to-l from-amber-400 to-orange-400 text-white font-black text-xs sm:text-sm shadow-md mb-3">
+                <span>🔍</span> <span>משחק הרפתקה לבלשים צעירים</span>
+            </div>
+
+            <h1 class="text-3xl sm:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-l from-sky-600 via-blue-600 to-indigo-600 mb-2 tracking-tight">
+                מסלול בלשי הסיפורים
+            </h1>
+            <p class="text-slate-600 text-base sm:text-lg mb-5 font-semibold">
+                גלו מה חסר בסיפורים מבית הספר, תקנו אותם וחשפו את התמונות המלאות!
+            </p>
+
+            <!-- 4 Story Keys Preview -->
+            <div class="grid grid-cols-4 gap-2 mb-5 bg-sky-50 p-3 rounded-2xl border-2 border-sky-200">
+                <div class="bg-white rounded-xl p-2 shadow-sm border border-sky-200">
+                    <div class="text-2xl">👤</div>
+                    <div class="font-black text-sky-800 text-xs sm:text-sm">מי?</div>
+                </div>
+                <div class="bg-white rounded-xl p-2 shadow-sm border border-emerald-200">
+                    <div class="text-2xl">🎒</div>
+                    <div class="font-black text-emerald-800 text-xs sm:text-sm">מה?</div>
+                </div>
+                <div class="bg-white rounded-xl p-2 shadow-sm border border-amber-200">
+                    <div class="text-2xl">📍</div>
+                    <div class="font-black text-amber-800 text-xs sm:text-sm">איפה?</div>
+                </div>
+                <div class="bg-white rounded-xl p-2 shadow-sm border border-rose-200">
+                    <div class="text-2xl">💡</div>
+                    <div class="font-black text-rose-800 text-xs sm:text-sm">למה?</div>
+                </div>
+            </div>
+
+            <!-- Mode Selection -->
+            <div class="mb-5">
+                <h2 class="font-black text-slate-700 mb-2 text-base sm:text-lg">כמה בלשים משחקים היום?</h2>
+                <div class="grid grid-cols-2 gap-3 max-w-md mx-auto">
+                    <button id="mode-1-btn" onclick="selectMode(1)" class="btn-toy py-3 px-4 rounded-2xl font-black text-base sm:text-lg bg-gradient-to-b from-sky-400 to-sky-600 text-white">
+                        👤 שחקן אחד
+                    </button>
+                    <button id="mode-2-btn" onclick="selectMode(2)" class="btn-toy py-3 px-4 rounded-2xl font-black text-base sm:text-lg bg-slate-100 text-slate-700">
+                        👥 שני שחקנים
+                    </button>
+                </div>
+            </div>
+
+            <!-- Player 1 & 2 Names + 4 Detective Pawns -->
+            <div class="space-y-3 mb-6">
+                <div class="bg-amber-50/90 p-3.5 rounded-2xl border-2 border-amber-200">
+                    <div class="flex flex-col sm:flex-row items-center justify-between gap-2 mb-3">
+                        <span class="font-black text-amber-900 text-sm sm:text-base">שחקן 1 – בחרו שם ודמות בלש:</span>
+                        <input id="p1-name-input" type="text" value="שחקן 1" maxlength="16" placeholder="שם השחקן..." class="px-3 py-1.5 rounded-xl border-2 border-amber-300 bg-white text-sm font-bold text-slate-800 w-44 text-center focus:outline-none focus:border-amber-500">
+                    </div>
+                    <div id="p1-avatars" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+                </div>
+
+                <div id="p2-avatar-box" class="bg-emerald-50/90 p-3.5 rounded-2xl border-2 border-emerald-200 hidden">
+                    <div class="flex flex-col sm:flex-row items-center justify-between gap-2 mb-3">
+                        <span class="font-black text-emerald-900 text-sm sm:text-base">שחקן 2 – בחרו שם ודמות בלש:</span>
+                        <input id="p2-name-input" type="text" value="שחקן 2" maxlength="16" placeholder="שם השחקן..." class="px-3 py-1.5 rounded-xl border-2 border-emerald-300 bg-white text-sm font-bold text-slate-800 w-44 text-center focus:outline-none focus:border-emerald-500">
+                    </div>
+                    <div id="p2-avatars" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+                </div>
+            </div>
+
+            <!-- Big Glossy Start Button -->
+            <button onclick="startGame()" class="btn-toy w-full sm:w-auto px-14 py-4 bg-gradient-to-b from-emerald-400 to-emerald-600 text-white font-black text-xl sm:text-2xl rounded-2xl">
+                בואו נתחיל לשחק! 🚀
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== MAIN 3D PERSPECTIVE BOARD SCREEN ==================== -->
+    <div id="game-screen" class="hidden min-h-screen flex flex-col p-2 sm:p-4 max-w-6xl mx-auto">
+
+        <!-- Top Bar: 4 Interactive Story Keys + Album + Sound + Restart -->
+        <header class="bg-white/95 backdrop-blur-md rounded-2xl shadow-lg border-2 border-white p-2.5 sm:p-3 mb-2.5 flex flex-wrap items-center justify-between gap-2 relative">
+            <!-- 4 Interactive Story Keys -->
+            <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+                <span class="font-black text-sky-800 text-sm hidden lg:inline">4 מפתחות הסיפור:</span>
+                <button onclick="showKeyTooltip('who')" class="btn-toy px-2.5 py-1 rounded-xl bg-sky-100 text-sky-900 font-black text-xs sm:text-sm border border-sky-200">👤 מי?</button>
+                <button onclick="showKeyTooltip('what')" class="btn-toy px-2.5 py-1 rounded-xl bg-emerald-100 text-emerald-900 font-black text-xs sm:text-sm border border-emerald-200">🎒 מה?</button>
+                <button onclick="showKeyTooltip('where')" class="btn-toy px-2.5 py-1 rounded-xl bg-amber-100 text-amber-900 font-black text-xs sm:text-sm border border-amber-200">📍 איפה?</button>
+                <button onclick="showKeyTooltip('why')" class="btn-toy px-2.5 py-1 rounded-xl bg-rose-100 text-rose-900 font-black text-xs sm:text-sm border border-rose-200">💡 למה?</button>
+            </div>
+
+            <!-- Controls -->
+            <div class="flex items-center gap-1.5 sm:gap-2">
+                <button onclick="openAlbum()" class="btn-toy px-3 py-1.5 rounded-xl bg-gradient-to-b from-amber-300 to-amber-500 text-amber-950 font-black text-xs sm:text-sm flex items-center gap-1.5">
+                    <span>📖 אלבום הקלפים</span>
+                    <span id="album-count-badge" class="bg-white/90 text-amber-900 px-2 py-0.5 rounded-full text-xs">0/10</span>
+                </button>
+                <button id="sound-toggle-btn" onclick="toggleSound()" class="btn-toy p-2 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm" title="צלילים">
+                    🔊
+                </button>
+                <button onclick="returnToMenu()" class="btn-toy px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 font-extrabold text-xs sm:text-sm">
+                    התחל מחדש
+                </button>
+            </div>
+        </header>
+
+        <!-- Interactive Key Tooltip Banner -->
+        <div id="key-tooltip-bar" class="hidden mb-2 bg-sky-50 border-2 border-sky-300 rounded-2xl px-4 py-2 text-center font-bold text-sky-900 text-sm pop-in flex items-center justify-between gap-2">
+            <span id="key-tooltip-text" class="flex-1"></span>
+            <button onclick="document.getElementById('key-tooltip-bar').classList.add('hidden')" class="text-xs font-black text-sky-600 px-2">✕</button>
+        </div>
+
+        <!-- Players HUD + Real 3D Dice Cube -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3 mb-2 items-center">
+            <div id="players-bar" class="md:col-span-7 flex flex-wrap gap-2"></div>
+
+            <!-- Real 3D CSS Dice Cube Control -->
+            <div class="md:col-span-5 bg-white/95 rounded-2xl shadow-lg border-2 border-amber-300 p-2.5 px-3.5 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3.5">
+                    <div class="dice-scene">
+                        <div id="dice-cube" class="dice-cube-3d">
+                            <div class="dice-face face-front">
+                                <span></span><span></span><span></span>
+                                <span></span><span class="pip"></span><span></span>
+                                <span></span><span></span><span></span>
+                            </div>
+                            <div class="dice-face face-back">
+                                <span class="pip"></span><span></span><span></span>
+                                <span></span><span></span><span></span>
+                                <span></span><span></span><span class="pip"></span>
+                            </div>
+                            <div class="dice-face face-right">
+                                <span class="pip"></span><span></span><span></span>
+                                <span></span><span class="pip"></span><span></span>
+                                <span></span><span></span><span class="pip"></span>
+                            </div>
+                            <div class="dice-face face-left">
+                                <span></span><span></span><span></span>
+                                <span></span><span class="pip"></span><span></span>
+                                <span></span><span></span><span></span>
+                            </div>
+                            <div class="dice-face face-top">
+                                <span class="pip"></span><span></span><span></span>
+                                <span></span><span></span><span></span>
+                                <span></span><span></span><span class="pip"></span>
+                            </div>
+                            <div class="dice-face face-bottom">
+                                <span class="pip"></span><span></span><span></span>
+                                <span></span><span class="pip"></span><span></span>
+                                <span></span><span></span><span class="pip"></span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <div id="turn-indicator" class="text-xs font-black text-sky-700">תור שחקן 1</div>
+                        <div id="dice-status" class="text-sm font-black text-slate-800">הטילו קובייה!</div>
+                    </div>
+                </div>
+                <button id="roll-dice-btn" onclick="rollDice()" class="btn-toy px-5 py-3 bg-gradient-to-b from-amber-400 to-orange-500 text-white font-black rounded-2xl text-sm sm:text-base whitespace-nowrap">
+                    🎲 הטל קובייה!
+                </button>
+            </div>
+        </div>
+
+        <!-- Inline Toast Banner -->
+        <div id="board-toast" class="hidden mb-2 text-center py-2 px-4 rounded-2xl font-black text-sm sm:text-base shadow-md"></div>
+
+        <!-- 3D ISOMETRIC SCHOOL BOARD -->
+        <main class="board-stage flex-1 flex flex-col justify-center">
+            <div class="board-3d-plane p-3 sm:p-6">
+                <!-- 3D School Campus Diorama Background -->
+                <div class="board-bg-layer">
+                    <img id="board-map-img" src="" alt="מפת בית הספר" class="hidden">
+                    <div id="board-map-fallback" class="w-full h-full bg-gradient-to-br from-emerald-400 via-green-400 to-teal-500"></div>
+                    <div class="board-bg-overlay"></div>
+                </div>
+
+                <!-- 16 Raised Glossy 3D Winding Tiles -->
+                <div id="game-board" class="relative z-10 grid grid-cols-4 gap-3 sm:gap-5 w-full max-w-4xl mx-auto"></div>
+            </div>
+        </main>
+    </div>
+
+    <!-- ==================== MYSTERY CHEST BONUS MODAL ==================== -->
+    <div id="chest-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-40 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl shadow-2xl border-4 border-amber-400 max-w-md w-full p-6 text-center pop-in">
+            <div class="text-6xl mb-3 float-soft">🎁</div>
+            <h2 class="text-2xl sm:text-3xl font-black text-amber-600 mb-2">תיבת ההפתעות של הבלש!</h2>
+            <p class="text-slate-600 font-bold mb-5">מצאת תיבת בונוס! מה תרצה לבחור?</p>
+            <div class="flex flex-col gap-3">
+                <button onclick="chestPickStar()" class="btn-toy py-3.5 px-5 rounded-2xl bg-gradient-to-b from-amber-400 to-orange-500 text-white font-black text-lg">
+                    ⭐ קבל 2 כוכבי בונוס והמשך!
+                </button>
+                <button onclick="chestPickCard()" class="btn-toy py-3.5 px-5 rounded-2xl bg-gradient-to-b from-sky-400 to-blue-600 text-white font-black text-lg">
+                    🔍 פתח קלף תעלומה נוסף!
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== STORY CHALLENGE MODAL ==================== -->
+    <div id="story-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-40 hidden flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl shadow-2xl border-4 border-sky-300 max-w-2xl w-full p-4 sm:p-6 my-auto pop-in max-h-[95vh] overflow-y-auto">
+
+            <!-- Modal Header -->
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-slate-100 pb-2.5 mb-3">
+                <div class="flex items-center gap-2">
+                    <span id="story-stage-badge" class="inline-block text-xs font-black px-3 py-1 rounded-full bg-amber-100 text-amber-900 border border-amber-300">
+                        שלב 1 מתוך 2
+                    </span>
+                    <h2 id="story-title" class="text-lg sm:text-2xl font-black text-sky-800">בהפסקה בחצר</h2>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="speakCurrentStory()" class="btn-toy px-3 py-1.5 rounded-xl bg-gradient-to-b from-sky-400 to-sky-600 text-white font-black text-xs sm:text-sm flex items-center gap-1">
+                        🔊 הקרא
+                    </button>
+                    <div id="story-player-badge" class="flex items-center gap-1.5 text-xs font-black bg-slate-100 px-2.5 py-1 rounded-xl text-slate-700 border border-slate-200"></div>
+                </div>
+            </div>
+
+            <!-- 3D STORY ILLUSTRATION FRAME (WITH PROGRESSIVE BLUR & REVEAL) -->
+            <div id="scene-frame" class="scene-frame w-full aspect-[16/9] mb-4">
+                <img id="story-scene-img" src="" alt="איור הסיפור" class="scene-img hidden">
+
+                <!-- Brief In-Theme Mystery Animation (only if still arriving) -->
+                <div id="scene-loading" class="absolute inset-0 flex flex-col items-center justify-center text-white p-4 text-center">
+                    <div class="text-5xl mb-2 lens-loader">🔍</div>
+                    <div class="font-black text-base sm:text-lg text-amber-300">הבלש מחפש רמזים...</div>
+                </div>
+
+                <!-- Styled CSS Fallback (if offline) -->
+                <div id="scene-fallback" class="hidden absolute inset-0 flex flex-col items-center justify-center text-white p-4 text-center bg-gradient-to-br from-sky-500 via-indigo-500 to-purple-600">
+                    <div id="scene-fallback-icon" class="text-7xl mb-2 drop-shadow-lg">🏫</div>
+                    <div id="scene-fallback-title" class="font-black text-xl text-amber-200"></div>
+                </div>
+
+                <!-- Mystery Fog Overlay -->
+                <div id="mystery-fog" class="mystery-fog-overlay">
+                    <span class="q-mark-3d">?</span>
+                    <span class="q-mark-3d">?</span>
+                    <span class="q-mark-3d">?</span>
+                </div>
+
+                <!-- Status Pill -->
+                <div id="scene-status-pill" class="absolute bottom-2.5 right-2.5 bg-slate-900/80 text-amber-300 text-xs font-black px-3 py-1.5 rounded-full backdrop-blur-sm">
+                    🔍 התמונה מטושטשת כי חסרים פרטים!
+                </div>
+            </div>
+
+            <!-- ===== STAGE 1: IDENTIFY MISSING DETAILS ===== -->
+            <div id="stage-1-container">
+                <div class="bg-amber-50 border-2 border-amber-200 rounded-2xl p-3.5 sm:p-4 mb-3.5">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="text-xs font-black text-amber-800">הסיפור המבלבל:</span>
+                        <button id="hint-btn" onclick="toggleHint()" class="btn-toy text-xs sm:text-sm font-black bg-gradient-to-b from-amber-300 to-amber-400 text-amber-950 px-3 py-1 rounded-xl flex items-center gap-1">
+                            🔍 רמז בלשי
+                        </button>
+                    </div>
+                    <p id="stage-1-story-text" class="text-lg sm:text-xl leading-relaxed font-bold text-slate-800"></p>
+                </div>
+
+                <p id="stage-1-prompt" class="text-center font-black text-slate-700 text-base sm:text-lg mb-2.5"></p>
+
+                <!-- 4 Story Key Toggle Buttons -->
+                <div id="stage-1-keys-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-3.5"></div>
+
+                <!-- Feedback Box -->
+                <div id="stage-1-feedback" class="hidden rounded-2xl p-3 mb-2 text-center font-black text-sm sm:text-base"></div>
+            </div>
+
+            <!-- ===== STAGE 2: FIX THE STORY & GRAND REVEAL ===== -->
+            <div id="stage-2-container" class="hidden">
+                <p class="text-center font-black text-emerald-700 mb-2.5 text-sm sm:text-base">
+                    מעולה! השלימו את הפרטים החסרים וראו איך התמונה מתבהרת:
+                </p>
+
+                <!-- Live Story Preview -->
+                <div class="bg-emerald-50 border-2 border-emerald-300 rounded-2xl p-3.5 mb-3.5 shadow-inner">
+                    <div class="text-xs font-black text-emerald-800 mb-1">✨ הסיפור הברור והשלם:</div>
+                    <p id="stage-2-story-preview" class="text-lg sm:text-xl leading-loose font-bold text-slate-800"></p>
+                </div>
+
+                <!-- Interactive Slot Pickers -->
+                <div id="stage-2-pickers" class="space-y-2.5 mb-4"></div>
+
+                <!-- Grand Reveal Completion Box -->
+                <div id="stage-2-complete-box" class="hidden bg-gradient-to-l from-amber-50 to-emerald-50 border-2 border-emerald-400 rounded-2xl p-4 pop-in">
+                    <div class="text-center text-lg sm:text-xl font-black text-emerald-800 mb-3">
+                        🎉 תעלומה נפתרה! עכשיו מבינים את כל הסיפור!
+                    </div>
+
+                    <!-- Before / After Comparison -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-4 text-sm">
+                        <div class="bg-white border border-rose-200 rounded-xl p-2.5">
+                            <div class="font-black text-rose-600 text-xs mb-1">❌ הסיפור המבלבל:</div>
+                            <p id="compare-before" class="text-slate-600 leading-snug"></p>
+                        </div>
+                        <div class="bg-white border-2 border-emerald-300 rounded-xl p-2.5">
+                            <div class="font-black text-emerald-700 text-xs mb-1">✅ הסיפור הברור והשלם:</div>
+                            <p id="compare-after" class="text-slate-800 font-bold leading-snug"></p>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row items-center justify-center gap-2.5">
+                        <button onclick="speakCurrentStory()" class="btn-toy w-full sm:w-auto px-5 py-3 bg-gradient-to-b from-sky-400 to-blue-600 text-white font-black text-sm sm:text-base rounded-2xl">
+                            🔊 הקרא את הסיפור המתוקן
+                        </button>
+                        <button onclick="completeStoryCard()" class="btn-toy w-full sm:w-auto px-7 py-3 bg-gradient-to-b from-emerald-400 to-emerald-600 text-white font-black text-base rounded-2xl">
+                            המשך במסלול! 🏅
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== DETECTIVE CARD ALBUM MODAL ==================== -->
+    <div id="album-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-40 hidden flex items-center justify-center p-3">
+        <div class="bg-white rounded-3xl shadow-2xl border-4 border-amber-300 max-w-3xl w-full p-5 sm:p-6 pop-in max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b-2 border-amber-100 pb-3 mb-4">
+                <h2 class="text-2xl font-black text-amber-700 flex items-center gap-2">
+                    <span>📖</span> אלבום הקלפים שלי
+                </h2>
+                <button onclick="closeAlbum()" class="btn-toy px-4 py-1.5 rounded-xl bg-slate-100 font-black text-slate-700">סגור ✕</button>
+            </div>
+            <p class="text-sm text-slate-600 font-semibold mb-4">כל סיפור שתיקנתם הופך לקלף אספנות באלבום הבלש!</p>
+            <div id="album-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3.5"></div>
+        </div>
+    </div>
+
+    <!-- ==================== VICTORY SCREEN ==================== -->
+    <div id="victory-screen" class="fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-40 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl shadow-2xl border-4 border-amber-400 max-w-lg w-full p-6 sm:p-8 text-center pop-in">
+            <div class="text-7xl mb-3 float-soft">🏆</div>
+            <h2 class="text-3xl sm:text-4xl font-black text-amber-600 mb-2">גביע הבלשים!</h2>
+            <p id="victory-winner-text" class="text-lg font-bold text-slate-700 mb-5"></p>
+
+            <div class="grid grid-cols-2 gap-3 mb-6">
+                <div class="bg-amber-50 border-2 border-amber-200 rounded-2xl p-3">
+                    <div class="text-3xl font-black text-amber-600" id="victory-stars">0</div>
+                    <div class="text-sm font-bold text-amber-900">כוכבים שנאספו ⭐</div>
+                </div>
+                <div class="bg-sky-50 border-2 border-sky-200 rounded-2xl p-3">
+                    <div class="text-3xl font-black text-sky-600" id="victory-stories">0</div>
+                    <div class="text-sm font-bold text-sky-900">קלפים באלבום 📖</div>
+                </div>
+            </div>
+
+            <button onclick="playAgain()" class="btn-toy w-full py-4 bg-gradient-to-b from-sky-400 to-indigo-600 text-white font-black text-xl rounded-2xl">
+                שחקו שוב! 🔄
+            </button>
+        </div>
+    </div>
+
+    <script>
+        /* ==================== STATIC PRE-GENERATED ASSETS ==================== */
+        const STATIC_ASSETS = {
+            board_map: 'images/balashei-hasipurim/board_map.jpg',
+            avatar_yonatan: 'images/balashei-hasipurim/avatar_yonatan.png',
+            avatar_maya: 'images/balashei-hasipurim/avatar_maya.svg',
+            avatar_shuali: 'images/balashei-hasipurim/avatar_shuali.png',
+            avatar_boni: 'images/balashei-hasipurim/avatar_boni.png',
+            story_1: 'images/balashei-hasipurim/story_1.jpg',
+            story_2: 'images/balashei-hasipurim/story_2.jpg',
+            story_3: 'images/balashei-hasipurim/story_3.jpg',
+            story_4: 'images/balashei-hasipurim/story_4.svg',
+            story_5: 'images/balashei-hasipurim/story_5.jpg',
+            story_6: 'images/balashei-hasipurim/story_6.jpg',
+            story_7: 'images/balashei-hasipurim/story_7.jpg',
+            story_8: 'images/balashei-hasipurim/story_8.jpg',
+            story_9: 'images/balashei-hasipurim/story_9.jpg',
+            story_10: 'images/balashei-hasipurim/story_10.jpg'
+        };
+
+        const memoryAssets = {};
+        const inflightMap = new Map();
+
+        /* ==================== CANVAS FLOOD-FILL TRANSPARENT PNG CONVERTER ==================== */
+        async function makeTransparentPNG(dataUrl) {
+            return new Promise((resolve) => {
+                const img = new Image();
+                img.onload = () => {
+                    try {
+                        const canvas = document.createElement("canvas");
+                        const w = img.naturalWidth || 512;
+                        const h = img.naturalHeight || 512;
+                        canvas.width = w;
+                        canvas.height = h;
+                        const ctx = canvas.getContext("2d");
+                        ctx.drawImage(img, 0, 0, w, h);
+
+                        const imgData = ctx.getImageData(0, 0, w, h);
+                        const data = imgData.data;
+
+                        const isNearWhite = (idx) => {
+                            const r = data[idx], g = data[idx + 1], b = data[idx + 2];
+                            const max = Math.max(r, g, b);
+                            const min = Math.min(r, g, b);
+                            return r > 226 && g > 226 && b > 226 && (max - min) < 30;
+                        };
+
+                        const visited = new Uint8Array(w * h);
+                        const queue = new Int32Array(w * h);
+                        let head = 0, tail = 0;
+
+                        const push = (x, y) => {
+                            const pos = y * w + x;
+                            if (!visited[pos] && isNearWhite(pos * 4)) {
+                                visited[pos] = 1;
+                                queue[tail++] = pos;
+                            }
+                        };
+
+                        for (let x = 0; x < w; x++) { push(x, 0); push(x, h - 1); }
+                        for (let y = 0; y < h; y++) { push(0, y); push(w - 1, y); }
+
+                        let removed = 0;
+                        while (head < tail) {
+                            const pos = queue[head++];
+                            const x = pos % w;
+                            const y = (pos - x) / w;
+                            data[pos * 4 + 3] = 0;
+                            removed++;
+
+                            if (x > 0) push(x - 1, y);
+                            if (x < w - 1) push(x + 1, y);
+                            if (y > 0) push(x, y - 1);
+                            if (y < h - 1) push(x, y + 1);
+                        }
+
+                        // Soft edge anti-aliasing
+                        for (let y = 1; y < h - 1; y++) {
+                            for (let x = 1; x < w - 1; x++) {
+                                const pos = y * w + x;
+                                if (!visited[pos]) {
+                                    if (visited[pos - 1] || visited[pos + 1] || visited[pos - w] || visited[pos + w]) {
+                                        const idx = pos * 4;
+                                        const avg = (data[idx] + data[idx + 1] + data[idx + 2]) / 3;
+                                        if (avg > 205) {
+                                            data[idx + 3] = Math.max(0, Math.min(255, Math.round((255 - avg) * 4.5)));
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        const ratio = removed / (w * h);
+                        if (ratio < 0.05 || ratio > 0.96) {
+                            resolve(dataUrl);
+                            return;
+                        }
+                        ctx.putImageData(imgData, 0, 0);
+                        resolve(canvas.toDataURL("image/png"));
+                    } catch (e) {
+                        resolve(dataUrl);
+                    }
+                };
+                img.onerror = () => resolve(dataUrl);
+                img.src = dataUrl;
+            });
+        }
+
+        async function loadOrBuildAsset(key, _prompt, _aspectRatio = "16:9", transparent = false) {
+            if (memoryAssets[key]) return memoryAssets[key];
+            const url = STATIC_ASSETS[key];
+            if (!url) return null;
+
+            if (!transparent || url.endsWith('.svg')) {
+                memoryAssets[key] = url;
+                return url;
+            }
+
+            if (inflightMap.has(key)) return inflightMap.get(key);
+
+            const p = makeTransparentPNG(url).then((finalUrl) => {
+                memoryAssets[key] = finalUrl || url;
+                return memoryAssets[key];
+            }).finally(() => {
+                inflightMap.delete(key);
+            });
+
+            inflightMap.set(key, p);
+            return await p;
+        }
+
+        /* ==================== SOUND ENGINE (WEB AUDIO API) ==================== */
+        let soundEnabled = true;
+        let audioCtx = null;
+
+        function getAudioCtx() {
+            if (!audioCtx) {
+                const AC = window.AudioContext || window.webkitAudioContext;
+                if (AC) audioCtx = new AC();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+            return audioCtx;
+        }
+
+        function playTone(freq, duration, type = 'sine', volume = 0.14, delay = 0) {
+            if (!soundEnabled) return;
+            try {
+                const ctx = getAudioCtx();
+                if (!ctx) return;
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+                gain.gain.setValueAtTime(volume, ctx.currentTime + delay);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + duration);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(ctx.currentTime + delay);
+                osc.stop(ctx.currentTime + delay + duration);
+            } catch (e) {}
+        }
+
+        const SFX = {
+            click: () => playTone(560, 0.06, 'sine', 0.1),
+            hop: () => playTone(440, 0.09, 'triangle', 0.13),
+            dice: () => {
+                playTone(260, 0.05, 'triangle', 0.09, 0);
+                playTone(340, 0.05, 'triangle', 0.09, 0.08);
+                playTone(450, 0.06, 'triangle', 0.09, 0.16);
+                playTone(540, 0.07, 'triangle', 0.09, 0.24);
+            },
+            correct: () => {
+                playTone(523.25, 0.12, 'sine', 0.14, 0);
+                playTone(659.25, 0.12, 'sine', 0.14, 0.1);
+                playTone(783.99, 0.22, 'sine', 0.14, 0.2);
+            },
+            reveal: () => {
+                playTone(587.33, 0.1, 'triangle', 0.15, 0);
+                playTone(783.99, 0.12, 'triangle', 0.15, 0.09);
+                playTone(1046.5, 0.28, 'triangle', 0.17, 0.18);
+            },
+            tryAgain: () => {
+                playTone(300, 0.12, 'sine', 0.1, 0);
+                playTone(245, 0.16, 'sine', 0.1, 0.12);
+            },
+            star: () => {
+                playTone(659.25, 0.1, 'triangle', 0.15, 0);
+                playTone(880, 0.22, 'triangle', 0.15, 0.1);
+            },
+            victory: () => {
+                [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => playTone(n, 0.24, 'triangle', 0.16, i * 0.13));
+            }
+        };
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('sound-toggle-btn').textContent = soundEnabled ? '🔊' : '🔇';
+            if (soundEnabled) SFX.click();
+        }
+
+        /* ==================== HEBREW TEXT-TO-SPEECH ==================== */
+        function speakText(text) {
+            if (!('speechSynthesis' in window)) return;
+            try {
+                window.speechSynthesis.cancel();
+                const utter = new SpeechSynthesisUtterance(text);
+                utter.lang = 'he-IL';
+                utter.rate = 0.92;
+                utter.pitch = 1.05;
+                window.speechSynthesis.speak(utter);
+            } catch (e) {}
+        }
+
+        function speakCurrentStory() {
+            SFX.click();
+            if (!activeStory) return;
+            const inStage2 = !document.getElementById('stage-2-container').classList.contains('hidden');
+            if (inStage2) {
+                speakText(getPlainFixedStory());
+            } else {
+                speakText(activeStory.incomplete);
+            }
+        }
+
+        /* ==================== 4 STORY KEYS WITH KID-FRIENDLY TOOLTIPS ==================== */
+        const KEY_META = {
+            who:   { label: 'מי?',   icon: '👤', tip: '👤 מי? – בודק אם אמרנו שמות ברורים של הדמויות (ולא רק "הוא" או "היא").' },
+            what:  { label: 'מה?',   icon: '🎒', tip: '🎒 מה? – בודק אם הסברנו בדיוק מה קרה או על איזה חפץ מדובר (ולא רק "זה").' },
+            where: { label: 'איפה?', icon: '📍', tip: '📍 איפה? – בודק אם סיפרנו באיזה מקום זה קרה (ולא רק "שם").' },
+            why:   { label: 'למה?',  icon: '💡', tip: '💡 למה? – בודק אם הסברנו את הסיבה שבגללה זה קרה.' }
+        };
+
+        function showKeyTooltip(key) {
+            SFX.click();
+            const bar = document.getElementById('key-tooltip-bar');
+            document.getElementById('key-tooltip-text').textContent = KEY_META[key].tip;
+            bar.classList.remove('hidden');
+        }
+
+        /* ==================== 4 DETECTIVE PAWNS ==================== */
+        const AVATARS = [
+            {
+                id: 'yonatan', name: 'יונתן הבלש', emoji: '👦',
+                prompt: '3D Pixar-style cute 8-year-old boy detective with vest and magnifying glass, full body, smiling warmly, isolated on pure solid white background, no shadows on background, no text'
+            },
+            {
+                id: 'maya', name: 'מאיה הבלשית', emoji: '👧',
+                prompt: '3D Pixar-style cute 8-year-old girl detective with cap and notebook, full body, cheerful smile, isolated on pure solid white background, no shadows on background, no text'
+            },
+            {
+                id: 'shuali', name: 'שועלי הבלש', emoji: '🦊',
+                prompt: '3D Pixar-style cute little orange fox wearing a detective hat, full body, adorable friendly expression, isolated on pure solid white background, no shadows on background, no text'
+            },
+            {
+                id: 'boni', name: 'בוני הכלבלב', emoji: '🐶',
+                prompt: '3D Pixar-style cute golden retriever puppy with bow tie and magnifying glass, full body, happy expression, isolated on pure solid white background, no shadows on background, no text'
+            }
+        ];
+
+        const BOARD_MAP_PROMPT = 'Lush 3D Pixar and Nintendo style isometric miniature elementary school campus diorama viewed from above, sunny elementary school courtyard, colorful playground with slide, cute classrooms with red roof, sports court, lush green trees and grass, bright joyful lighting, no text';
+
+        /* ==================== 10 GRADE-2 SCHOOL STORY CARDS ==================== */
+        const STORIES = [
+            {
+                id: 1, title: 'בהפסקה בחצר', icon: '⚽',
+                incomplete: 'הוא לקח לי את זה ורץ לשם. צעקתי לו שיחזיר, אבל הוא לא הקשיב, ואז הוא בא ועזר לי.',
+                vagueWords: ['הוא', 'את זה', 'לשם'],
+                missingKeys: ['who', 'what', 'where'],
+                slots: [
+                    { prompt: 'מי לקח?', options: ['דני', 'עומר', 'יונתן'] },
+                    { prompt: 'מה הוא לקח?', options: ['את הכדורגל', 'את הקלמר', 'את כובע המצחייה'] },
+                    { prompt: 'לאן הוא רץ?', options: ['לכיוון המגלשה', 'אל מאחורי העץ', 'למגרש הכדורסל'] },
+                    { prompt: 'מי בא לעזור?', options: ['המורה התורן', 'החבר הטוב שלי', 'המדריך בהפסקה'] }
+                ],
+                template: '{0} לקח לי {1} בהפסקה ורץ {2}. צעקתי לו שיחזיר, אבל הוא לא הקשיב, ואז {3} בא ועזר לי.',
+                scenePrompt: 'Vibrant 3D Pixar-style animated film still of a sunny Israeli elementary school playground courtyard, a boy running playfully with a soccer ball toward a colorful playground slide while another kid calls after him and a friendly teacher walks over to help, warm golden lighting, no text.'
+            },
+            {
+                id: 2, title: 'בארוחת עשר', icon: '🥪',
+                incomplete: 'פתחתי את התיק וראיתי שזה קרה. ממש התבאסתי כי הייתי רעב, אז היא נתנה לי חצי משלה.',
+                vagueWords: ['שזה קרה', 'היא', 'משלה'],
+                missingKeys: ['what', 'who', 'why'],
+                slots: [
+                    { prompt: 'מה קרה בתיק?', options: ['שבקבוק המים נפתח והרטיב את הכריך', 'ששכחתי את קופסת האוכל בבית', 'שהכריך נמחץ מתחת לספרים'] },
+                    { prompt: 'מי עזרה לך?', options: ['נועה', 'תמר', 'רוני'] },
+                    { prompt: 'חצי ממה היא נתנה?', options: ['מהכריך שלה', 'מהתפוח שלה', 'מהפיתה שלה'] }
+                ],
+                template: 'פתחתי את התיק בארוחת עשר וראיתי {0}. ממש התבאסתי כי הייתי רעב, אז {1} נתנה לי חצי {2}.',
+                scenePrompt: 'Vibrant 3D Pixar-style animated film still inside a bright elementary school classroom at snack time, a cute 8-year-old boy looking surprised at a spilled water bottle inside his open backpack while a kind girl classmate happily shares half of her sandwich with him, warm lighting, no text.'
+            },
+            {
+                id: 3, title: 'בשיעור אומנות', icon: '🎨',
+                incomplete: 'עבדתי על זה כל השיעור וזה יצא ממש יפה. בסוף היא תלתה את זה שם כדי שכולם יראו.',
+                vagueWords: ['על זה', 'היא', 'שם'],
+                missingKeys: ['what', 'who', 'where'],
+                slots: [
+                    { prompt: 'על מה עבדת?', options: ['ציור של דינוזאור', 'פסל פלסטלינה של חתול', 'ציור של טיל בחלל'] },
+                    { prompt: 'מי תלתה את זה?', options: ['המורה לאומנות', 'המחנכת שלנו', 'המורה מיכל'] },
+                    { prompt: 'איפה היא תלתה?', options: ['על הלוח במסדרון', 'על הקיר בכיתה', 'בכניסה לבית הספר'] }
+                ],
+                template: 'עבדתי כל שיעור אומנות על {0} וזה יצא ממש יפה. בסוף {1} תלתה את זה {2} כדי שכולם יראו.',
+                scenePrompt: 'Vibrant 3D Pixar-style animated film still of a cheerful elementary school art classroom, a proud 8-year-old child holding a colorful painted picture of a friendly green dinosaur while a smiling art teacher pins it onto a bright hallway bulletin board, colorful paintbrushes and crayons, no text.'
+            },
+            {
+                id: 4, title: 'בשיעור ספורט', icon: '🏀',
+                incomplete: 'שיחקנו את זה באולם. רצתי ממש מהר, נתקעתי בו ונפלתי. זה כאב, אבל המשכתי לשחק.',
+                vagueWords: ['את זה', 'בו', 'זה'],
+                missingKeys: ['what', 'who'],
+                slots: [
+                    { prompt: 'מה שיחקתם?', options: ['תופסת', 'מחניים', 'כדורסל'] },
+                    { prompt: 'במי נתקעת?', options: ['באיתי', 'בעידו', 'בקונוס הכתום'] },
+                    { prompt: 'מה כאב לך?', options: ['הברך כאבה לי קצת', 'היד כאבה לי קצת', 'המרפק כאב לי קצת'] }
+                ],
+                template: 'שיחקנו {0} באולם הספורט. רצתי ממש מהר, נתקעתי {1} ונפלתי. {2}, אבל המשכתי לשחק.',
+                scenePrompt: 'Vibrant 3D Pixar-style animated film still inside a bright colorful elementary school gymnasium with wooden floor and colorful cones, energetic 8-year-old kids playing tag, one kid getting back up smiling bravely after bumping into a friend while rubbing his knee, no text.'
+            },
+            {
+                id: 5, title: 'בשיעור חשבון', icon: '🔢',
+                incomplete: 'היא כתבה את זה למעלה ושאלה מי יודע. הצבעתי, עניתי, והיא אמרה לי כל הכבוד.',
+                vagueWords: ['היא', 'את זה', 'למעלה'],
+                missingKeys: ['who', 'what', 'where'],
+                slots: [
+                    { prompt: 'מי כתבה?', options: ['המורה לחשבון', 'המורה יעל', 'המחנכת'] },
+                    { prompt: 'מה היא כתבה?', options: ['תרגיל קשה', 'חידה במתמטיקה', 'שאלת בונוס'] },
+                    { prompt: 'איפה היא כתבה?', options: ['על הלוח', 'בפינת הלוח הירוק', 'על הלוח החכם'] }
+                ],
+                template: '{0} כתבה {1} {2} ושאלה מי יודע את התשובה. הצבעתי, עניתי נכון, והיא אמרה לי כל הכבוד.',
+                scenePrompt: 'Vibrant 3D Pixar-style animated film still of a sunny elementary school classroom, a happy 8-year-old child raising their hand eagerly at a wooden desk while a warm smiling teacher stands by a clean green chalkboard giving a thumbs-up, no text or numbers.'
+            },
+            {
+                id: 6, title: 'בסוף היום', icon: '🏫',
+                incomplete: 'חיכיתי שם הרבה זמן והוא לא הגיע. התחלתי לדאוג, ואז ראיתי אותו מגיע מהצד השני.',
+                vagueWords: ['שם', 'הוא', 'מהצד השני'],
+                missingKeys: ['where', 'who'],
+                slots: [
+                    { prompt: 'איפה חיכית?', options: ['ליד שער בית הספר', 'בתחנת האוטובוס', 'על הספסל בחצר'] },
+                    { prompt: 'למי חיכית?', options: ['לאבא שלי', 'לסבא שלי', 'לאח הגדול שלי'] },
+                    { prompt: 'מאיפה הוא הגיע?', options: ['מהצד השני של הכביש', 'משביל הפארק', 'מהחניה ליד השער'] }
+                ],
+                template: 'חיכיתי {0} הרבה זמן ו{1} לא הגיע לאסוף אותי. התחלתי לדאוג, ואז ראיתי אותו מגיע {2}.',
+                scenePrompt: 'Vibrant 3D Pixar-style animated film still at a sunny elementary school entrance gate in the afternoon, an 8-year-old child with a colorful backpack lighting up with joy as a smiling dad waves while walking across the sunny street toward the gate, no text.'
+            },
+            {
+                id: 7, title: 'בספריית בית הספר', icon: '📚',
+                incomplete: 'חיפשתי את זה המון זמן ולא מצאתי. בסוף היא הביאה סולם קטן והוציאה לי אותו מלמעלה.',
+                vagueWords: ['את זה', 'היא', 'מלמעלה'],
+                missingKeys: ['what', 'who', 'where'],
+                slots: [
+                    { prompt: 'מה חיפשת?', options: ['ספר על חלל', 'ספר קומיקס מצחיק', 'ספר על בעלי חיים'] },
+                    { prompt: 'מי עזרה לך?', options: ['הספרנית', 'המורה רחל', 'אמא מתנדבת'] },
+                    { prompt: 'מאיפה היא הוציאה אותו?', options: ['מהמדף הכי גבוה', 'מהארון הכחול', 'ממדף הספרים החדשים'] }
+                ],
+                template: 'חיפשתי בספרייה {0} המון זמן ולא מצאתי. בסוף {1} הביאה סולם קטן והוציאה לי אותו {2}.',
+                scenePrompt: 'Vibrant 3D Pixar-style animated film still inside a cozy colorful school library with tall wooden bookshelves, a kind smiling librarian on a small step-stool handing a colorful illustrated space book down to an excited 8-year-old child, warm sunlit glow, no text.'
+            },
+            {
+                id: 8, title: 'בפינת החי', icon: '🐰',
+                incomplete: 'הוא הצליח לצאת משם וקפץ מסביב. כולנו צחקנו, ואז נתנו לו את זה והוא חזר פנימה.',
+                vagueWords: ['הוא', 'משם', 'את זה'],
+                missingKeys: ['who', 'where', 'what'],
+                slots: [
+                    { prompt: 'מי יצא?', options: ['הארנב הלבן', 'השרקן החום', 'הצב הקטן'] },
+                    { prompt: 'מאיפה הוא יצא?', options: ['מהכלוב בפינת החי', 'מהמתחם הירוק', 'מהסלסלה שלו'] },
+                    { prompt: 'מה נתתם לו?', options: ['גזר טרי', 'עלה חסה', 'חתיכת מלפפון'] }
+                ],
+                template: '{0} הצליח לצאת {1} וקפץ מסביב. כולנו צחקנו, ואז נתנו לו {2} והוא חזר פנימה.',
+                scenePrompt: 'Vibrant 3D Pixar-style animated film still of a sunny school nature corner garden, a fluffy cute white rabbit hopping on green grass while two laughing 8-year-old kids gently offer it a bright orange carrot near a cozy wooden pet enclosure, no text.'
+            },
+            {
+                id: 9, title: 'בטקס יום שישי', icon: '🎤',
+                incomplete: 'עמדתי שם ושכחתי מה להגיד. קצת התרגשתי, אבל הוא לחש לי ועזר לי להמשיך.',
+                vagueWords: ['שם', 'מה להגיד', 'הוא'],
+                missingKeys: ['where', 'what', 'who'],
+                slots: [
+                    { prompt: 'איפה עמדת?', options: ['על הבמה בטקס', 'מול כל הכיתה', 'ליד המיקרופון בחצר'] },
+                    { prompt: 'מה שכחת?', options: ['את מילות השיר', 'את המשפט שלי בקטע הקריאה', 'את הברכה לשבת'] },
+                    { prompt: 'מי לחש ועזר לך?', options: ['החבר שלי גיא', 'המורה למוזיקה', 'החברה שלי מאיה'] }
+                ],
+                template: 'עמדתי {0} ושכחתי {1}. קצת התרגשתי, אבל {2} לחש לי ועזר לי להמשיך.',
+                scenePrompt: 'Vibrant 3D Pixar-style animated film still of a festive elementary school stage decorated with colorful banners and flowers, an 8-year-old child standing by a microphone smiling with relief as a supportive best friend whispers a friendly cue from the side, warm spotlight, no text.'
+            },
+            {
+                id: 10, title: 'בהסעה לבית הספר', icon: '🚌',
+                incomplete: 'שכחתי את זה שם כשירדתי. למזלי הוא מצא את זה ושמר לי עד למחרת.',
+                vagueWords: ['את זה', 'שם', 'הוא'],
+                missingKeys: ['what', 'where', 'who'],
+                slots: [
+                    { prompt: 'מה שכחת?', options: ['את כובע המצחייה שלי', 'את המטרייה הכחולה', 'את סוודר בית הספר'] },
+                    { prompt: 'איפה שכחת את זה?', options: ['במושב האחורי של ההסעה', 'ליד החלון באוטובוס', 'על הספסל באוטובוס'] },
+                    { prompt: 'מי מצא ושמר לך?', options: ['נהג ההסעה', 'המלווה של ההסעה', 'חבר שלי מהשכונה'] }
+                ],
+                template: 'שכחתי {0} {1} כשירדתי. למזלי {2} מצא את זה ושמר לי עד למחרת.',
+                scenePrompt: 'Vibrant 3D Pixar-style animated film still by a bright yellow school bus parked on a sunny street, a friendly smiling bus driver handing a colorful baseball cap back to a grateful 8-year-old child with a backpack, warm Pixar lighting, no text.'
+            }
+        ];
+
+        /* ==================== 16-TILE WINDING BOARD ==================== */
+        const BOARD_TILES = [
+            { id: 0,  type: 'start',  icon: '🏫', label: 'התחלה',        row: 1, col: 1 },
+            { id: 1,  type: 'story',  icon: '🔍', label: 'קלף 1',        storyId: 1,  row: 1, col: 2 },
+            { id: 2,  type: 'story',  icon: '🔍', label: 'קלף 2',        storyId: 2,  row: 1, col: 3 },
+            { id: 3,  type: 'star',   icon: '⭐', label: 'כוכב +2',      row: 1, col: 4 },
+            { id: 4,  type: 'story',  icon: '🔍', label: 'קלף 3',        storyId: 3,  row: 2, col: 4 },
+            { id: 5,  type: 'story',  icon: '🔍', label: 'קלף 4',        storyId: 4,  row: 2, col: 3 },
+            { id: 6,  type: 'spring', icon: '🚀', label: 'קפיצה +2!',    row: 2, col: 2 },
+            { id: 7,  type: 'story',  icon: '🔍', label: 'קלף 5',        storyId: 5,  row: 2, col: 1 },
+            { id: 8,  type: 'story',  icon: '🔍', label: 'קלף 6',        storyId: 6,  row: 3, col: 1 },
+            { id: 9,  type: 'chest',  icon: '🎁', label: 'תיבת הפתעה',   row: 3, col: 2 },
+            { id: 10, type: 'story',  icon: '🔍', label: 'קלף 7',        storyId: 7,  row: 3, col: 3 },
+            { id: 11, type: 'story',  icon: '🔍', label: 'קלף 8',        storyId: 8,  row: 3, col: 4 },
+            { id: 12, type: 'star',   icon: '⭐', label: 'כוכב +2',      row: 4, col: 4 },
+            { id: 13, type: 'story',  icon: '🔍', label: 'קלף 9',        storyId: 9,  row: 4, col: 3 },
+            { id: 14, type: 'story',  icon: '🔍', label: 'קלף 10',       storyId: 10, row: 4, col: 2 },
+            { id: 15, type: 'finish', icon: '🏆', label: 'גביע הבלשים!', row: 4, col: 1 }
+        ];
+
+        /* ==================== GAME STATE ==================== */
+        let numPlayers = 1;
+        let selectedAvatars = [0, 1];
+        let players = [];
+        let currentPlayerIdx = 0;
+        let isRolling = false;
+        let solvedAlbum = {}; // storyId -> { story, imageUrl, fixedText }
+
+        let activeStory = null;
+        let foundKeys = new Set();
+        let hintActive = false;
+        let filledSlots = {}; // slotIndex -> string
+
+        /* ==================== STARTUP PIPELINE ==================== */
+        async function bootGame() {
+            memoryAssets['board_map'] = STATIC_ASSETS['board_map'];
+            STORIES.forEach(st => {
+                memoryAssets[`story_${st.id}`] = STATIC_ASSETS[`story_${st.id}`];
+            });
+
+            document.getElementById('start-screen').classList.remove('hidden');
+            renderAvatarPickers();
+
+            await Promise.all(
+                AVATARS.map(av => loadOrBuildAsset(`avatar_${av.id}`, av.prompt, '1:1', true))
+            );
+            renderAvatarPickers();
+        }
+
+        /* ==================== START SCREEN ==================== */
+        function selectMode(mode) {
+            SFX.click();
+            numPlayers = mode;
+            const btn1 = document.getElementById('mode-1-btn');
+            const btn2 = document.getElementById('mode-2-btn');
+            const p2Box = document.getElementById('p2-avatar-box');
+
+            if (mode === 1) {
+                btn1.className = 'btn-toy py-3 px-4 rounded-2xl font-black text-base sm:text-lg bg-gradient-to-b from-sky-400 to-sky-600 text-white';
+                btn2.className = 'btn-toy py-3 px-4 rounded-2xl font-black text-base sm:text-lg bg-slate-100 text-slate-700';
+                p2Box.classList.add('hidden');
+            } else {
+                btn2.className = 'btn-toy py-3 px-4 rounded-2xl font-black text-base sm:text-lg bg-gradient-to-b from-emerald-400 to-emerald-600 text-white';
+                btn1.className = 'btn-toy py-3 px-4 rounded-2xl font-black text-base sm:text-lg bg-slate-100 text-slate-700';
+                p2Box.classList.remove('hidden');
+            }
+        }
+
+        function renderAvatarPickers() {
+            [0, 1].forEach(pIdx => {
+                const container = document.getElementById(`p${pIdx + 1}-avatars`);
+                container.innerHTML = '';
+                AVATARS.forEach((av, avIdx) => {
+                    const isSelected = selectedAvatars[pIdx] === avIdx;
+                    const imgUrl = memoryAssets[`avatar_${av.id}`];
+                    const btn = document.createElement('button');
+                    btn.onclick = () => {
+                        SFX.click();
+                        selectedAvatars[pIdx] = avIdx;
+                        renderAvatarPickers();
+                    };
+                    btn.className = `btn-toy p-2.5 rounded-2xl border-2 flex flex-col items-center gap-1.5 transition ${
+                        isSelected
+                            ? (pIdx === 0 ? 'bg-gradient-to-b from-amber-300 to-amber-500 text-white border-amber-600 scale-105' : 'bg-gradient-to-b from-emerald-400 to-emerald-600 text-white border-emerald-700 scale-105')
+                            : 'bg-white text-slate-700 border-slate-200 hover:bg-sky-50'
+                    }`;
+                    const visual = imgUrl
+                        ? `<img src="${imgUrl}" alt="${av.name}" class="w-16 h-16 object-contain drop-shadow-md">`
+                        : `<div class="w-16 h-16 rounded-full bg-sky-100 flex items-center justify-center text-3xl">${av.emoji}</div>`;
+                    btn.innerHTML = `${visual}<span class="text-xs font-black leading-tight">${av.name}</span>`;
+                    container.appendChild(btn);
+                });
+            });
+        }
+
+        function startGame() {
+            SFX.correct();
+            const boardUrl = memoryAssets['board_map'];
+            if (boardUrl) {
+                const imgEl = document.getElementById('board-map-img');
+                imgEl.src = boardUrl;
+                imgEl.classList.remove('hidden');
+                document.getElementById('board-map-fallback').classList.add('hidden');
+            }
+
+            players = [];
+            for (let i = 0; i < numPlayers; i++) {
+                const av = AVATARS[selectedAvatars[i]];
+                const customName = document.getElementById(`p${i + 1}-name-input`).value.trim();
+                players.push({
+                    id: i,
+                    name: customName || av.name,
+                    avatarName: av.name,
+                    emoji: av.emoji,
+                    imgUrl: memoryAssets[`avatar_${av.id}`] || null,
+                    pos: 0,
+                    stars: 0,
+                    colorClass: i === 0 ? 'bg-amber-50 border-amber-400 text-amber-950' : 'bg-emerald-50 border-emerald-400 text-emerald-950'
+                });
+            }
+
+            currentPlayerIdx = 0;
+            isRolling = false;
+            updateAlbumBadge();
+
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('victory-screen').classList.add('hidden');
+            document.getElementById('game-screen').classList.remove('hidden');
+            renderBoard();
+            renderPlayersBar();
+            updateTurnUI();
+        }
+
+        function returnToMenu() {
+            SFX.click();
+            stopConfetti();
+            document.getElementById('game-screen').classList.add('hidden');
+            document.getElementById('victory-screen').classList.add('hidden');
+            document.getElementById('start-screen').classList.remove('hidden');
+            renderAvatarPickers();
+        }
+
+        /* ==================== RENDER 3D BOARD & PAWNS ==================== */
+        function renderBoard() {
+            const boardEl = document.getElementById('game-board');
+            boardEl.innerHTML = '';
+
+            BOARD_TILES.forEach(tile => {
+                const tileDiv = document.createElement('div');
+                tileDiv.id = `tile-${tile.id}`;
+                tileDiv.style.gridRow = tile.row;
+                tileDiv.style.gridColumn = tile.col;
+
+                let bgStyle = 'bg-white/90 border-2 border-sky-300 text-sky-900';
+                if (tile.type === 'start')  bgStyle = 'bg-gradient-to-b from-emerald-200 to-emerald-400 border-2 border-emerald-500 text-emerald-950';
+                if (tile.type === 'star')   bgStyle = 'bg-gradient-to-b from-amber-200 to-amber-400 border-2 border-amber-500 text-amber-950';
+                if (tile.type === 'spring') bgStyle = 'bg-gradient-to-b from-fuchsia-200 to-purple-400 border-2 border-purple-500 text-purple-950';
+                if (tile.type === 'chest')  bgStyle = 'bg-gradient-to-b from-orange-200 to-amber-400 border-2 border-orange-500 text-orange-950';
+                if (tile.type === 'finish') bgStyle = 'bg-gradient-to-b from-yellow-200 via-amber-300 to-amber-500 border-2 border-amber-600 text-amber-950';
+
+                const isCurrentHere = players[currentPlayerIdx] && players[currentPlayerIdx].pos === tile.id;
+                tileDiv.className = `tile-3d p-2 sm:p-2.5 min-h-[82px] sm:min-h-[104px] flex flex-col items-center justify-between backdrop-blur-sm ${bgStyle} ${isCurrentHere ? 'active-tile' : ''}`;
+
+                const numBadge = `<span class="absolute top-1 right-2 text-[11px] font-black opacity-60">${tile.id + 1}</span>`;
+                const solvedCheck = tile.storyId && solvedAlbum[tile.storyId]
+                    ? `<span class="absolute top-1 left-2 text-xs">✅</span>`
+                    : '';
+
+                const tokensHere = players.filter(p => p.pos === tile.id);
+                let tokensHtml = '';
+                if (tokensHere.length > 0) {
+                    tokensHtml = `<div class="flex items-end justify-center gap-1 -mt-4">
+                        ${tokensHere.map(p => {
+                            if (p.imgUrl) {
+                                return `<div id="token-p${p.id}" class="figurine-wrap w-14 h-14 sm:w-16 sm:h-16">
+                                    <div class="figurine-shadow"></div>
+                                    <img src="${p.imgUrl}" alt="${p.name}" class="figurine-img w-14 h-14 sm:w-16 sm:h-16 relative z-10">
+                                </div>`;
+                            }
+                            return `<div id="token-p${p.id}" class="figurine-wrap w-11 h-11 rounded-full bg-white border-2 border-amber-400 shadow-lg flex items-center justify-center text-2xl">${p.emoji}</div>`;
+                        }).join('')}
+                    </div>`;
+                }
+
+                tileDiv.innerHTML = `
+                    ${numBadge}${solvedCheck}
+                    <div class="text-xl sm:text-2xl leading-none drop-shadow-sm">${tile.icon}</div>
+                    ${tokensHtml || `<div class="text-xs sm:text-sm font-black text-center leading-tight">${tile.label}</div>`}
+                `;
+                boardEl.appendChild(tileDiv);
+            });
+        }
+
+        function renderPlayersBar() {
+            const bar = document.getElementById('players-bar');
+            bar.innerHTML = players.map((p, idx) => {
+                const isTurn = idx === currentPlayerIdx;
+                const avatarVisual = p.imgUrl
+                    ? `<img src="${p.imgUrl}" alt="${p.name}" class="w-11 h-11 object-contain drop-shadow">`
+                    : `<span class="text-2xl">${p.emoji}</span>`;
+                return `
+                    <div class="flex items-center gap-2.5 px-3 py-1.5 rounded-2xl border-2 transition ${p.colorClass} ${isTurn ? 'ring-2 ring-sky-500 shadow-md scale-[1.02]' : 'opacity-80'}">
+                        <div class="w-11 h-11 bg-white rounded-full flex items-center justify-center shadow-sm border border-slate-200 overflow-hidden">${avatarVisual}</div>
+                        <div>
+                            <div class="font-black text-sm leading-tight">${p.name}</div>
+                            <div class="text-xs font-bold flex items-center gap-2 mt-0.5">
+                                <span>⭐ ${p.stars} כוכבים</span>
+                                <span>• משבצת ${p.pos + 1}/16</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function updateTurnUI() {
+            const p = players[currentPlayerIdx];
+            document.getElementById('turn-indicator').textContent = `תור ${p.name}`;
+            document.getElementById('dice-status').textContent = 'הטילו קובייה!';
+            const btn = document.getElementById('roll-dice-btn');
+            btn.disabled = false;
+            btn.classList.remove('opacity-50', 'cursor-not-allowed');
+        }
+
+        function showBoardToast(msg, type = 'info') {
+            const toast = document.getElementById('board-toast');
+            toast.className = 'mb-2 text-center py-2 px-4 rounded-2xl font-black text-sm sm:text-base shadow-md pop-in ';
+            if (type === 'star') toast.className += 'bg-amber-100 text-amber-900 border-2 border-amber-300';
+            else if (type === 'boost') toast.className += 'bg-purple-100 text-purple-900 border-2 border-purple-300';
+            else toast.className += 'bg-sky-100 text-sky-900 border-2 border-sky-300';
+            toast.textContent = msg;
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 2800);
+        }
+
+        /* ==================== REAL 3D DICE ROLL & MOVEMENT ==================== */
+        const DICE_ROTATIONS = {
+            1: 'rotateX(0deg) rotateY(0deg)',
+            2: 'rotateX(0deg) rotateY(180deg)',
+            3: 'rotateX(0deg) rotateY(-90deg)'
+        };
+
+        function rollDice() {
+            if (isRolling) return;
+            isRolling = true;
+            SFX.dice();
+
+            const cube = document.getElementById('dice-cube');
+            const btn = document.getElementById('roll-dice-btn');
+            btn.disabled = true;
+            btn.classList.add('opacity-50', 'cursor-not-allowed');
+            cube.classList.add('rolling');
+            document.getElementById('dice-status').textContent = 'מתגלגלת...';
+
+            const rollResult = Math.floor(Math.random() * 3) + 1;
+            setTimeout(() => {
+                cube.classList.remove('rolling');
+                cube.style.transform = DICE_ROTATIONS[rollResult];
+                document.getElementById('dice-status').textContent = `יצא ${rollResult}! מתקדמים...`;
+                movePlayerSteps(rollResult);
+            }, 680);
+        }
+
+        function movePlayerSteps(steps) {
+            const p = players[currentPlayerIdx];
+            let remaining = steps;
+            function step() {
+                if (remaining > 0 && p.pos < 15) {
+                    p.pos++;
+                    remaining--;
+                    SFX.hop();
+                    renderBoard();
+                    const tok = document.getElementById(`token-p${p.id}`);
+                    if (tok) tok.classList.add('figurine-hop');
+                    renderPlayersBar();
+                    setTimeout(step, 380);
+                } else {
+                    handleTileLanding();
+                }
+            }
+            step();
+        }
+
+        function handleTileLanding() {
+            const p = players[currentPlayerIdx];
+            const tile = BOARD_TILES[p.pos];
+
+            if (tile.type === 'finish') {
+                p.stars += 3;
+                renderPlayersBar();
+                triggerVictory();
+                return;
+            }
+            if (tile.type === 'star') {
+                SFX.star();
+                p.stars += 2;
+                renderPlayersBar();
+                showBoardToast(`⭐ איזה כיף! ${p.name} זכה ב-2 כוכבי בונוס!`, 'star');
+                setTimeout(nextTurn, 1200);
+                return;
+            }
+            if (tile.type === 'spring') {
+                SFX.star();
+                showBoardToast(`🚀 קפיצה קדימה! ${p.name} מדלג 2 משבצות קדימה!`, 'boost');
+                setTimeout(() => movePlayerSteps(2), 850);
+                return;
+            }
+            if (tile.type === 'chest') {
+                SFX.star();
+                document.getElementById('chest-modal').classList.remove('hidden');
+                return;
+            }
+
+            // Story tile
+            const story = STORIES.find(s => s.id === tile.storyId) || STORIES[0];
+            openStoryChallenge(story);
+        }
+
+        function chestPickStar() {
+            SFX.star();
+            document.getElementById('chest-modal').classList.add('hidden');
+            const p = players[currentPlayerIdx];
+            p.stars += 2;
+            renderPlayersBar();
+            showBoardToast(`🎁 ${p.name} פתח את תיבת ההפתעות וקיבל 2 כוכבים!`, 'star');
+            setTimeout(nextTurn, 900);
+        }
+
+        function chestPickCard() {
+            SFX.click();
+            document.getElementById('chest-modal').classList.add('hidden');
+            const unsolved = STORIES.filter(s => !solvedAlbum[s.id]);
+            const pick = unsolved.length > 0 ? unsolved[0] : STORIES[Math.floor(Math.random() * STORIES.length)];
+            openStoryChallenge(pick);
+        }
+
+        function nextTurn() {
+            currentPlayerIdx = (currentPlayerIdx + 1) % players.length;
+            isRolling = false;
+            renderBoard();
+            renderPlayersBar();
+            updateTurnUI();
+        }
+
+        /* ==================== TWO-STAGE INTERACTIVE STORY CARD ==================== */
+        function buildHighlightedHtml(text, vagueWords) {
+            let html = text;
+            // Sort longest first so multi-word phrases like "את זה" match before single words
+            const sorted = [...vagueWords].sort((a, b) => b.length - a.length);
+            sorted.forEach(w => {
+                const escaped = w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                html = html.replace(new RegExp(escaped, 'g'), `<span class="vague-word">${w}</span>`);
+            });
+            return html;
+        }
+
+        function updateSceneBlur(blurPx, fogOpacity, statusText, isClear = false) {
+            const img = document.getElementById('story-scene-img');
+            const fog = document.getElementById('mystery-fog');
+            const pill = document.getElementById('scene-status-pill');
+
+            img.style.filter = isClear
+                ? 'blur(0px) brightness(1.04) saturate(1.1)'
+                : `blur(${blurPx}px) brightness(${0.68 + (12 - blurPx) * 0.025}) saturate(${0.8 + (12 - blurPx) * 0.02})`;
+            img.style.transform = isClear ? 'scale(1)' : `scale(${1 + blurPx * 0.006})`;
+            fog.style.opacity = fogOpacity;
+
+            pill.textContent = statusText;
+            pill.className = isClear
+                ? 'absolute bottom-2.5 right-2.5 bg-emerald-600/90 text-white text-xs font-black px-3 py-1.5 rounded-full shadow-md'
+                : 'absolute bottom-2.5 right-2.5 bg-slate-900/80 text-amber-300 text-xs font-black px-3 py-1.5 rounded-full backdrop-blur-sm';
+        }
+
+        async function openStoryChallenge(story) {
+            activeStory = story;
+            foundKeys = new Set();
+            hintActive = false;
+            filledSlots = {};
+
+            const p = players[currentPlayerIdx];
+            document.getElementById('story-title').textContent = `${story.icon} ${story.title}`;
+            document.getElementById('story-player-badge').innerHTML = `<span>${p.emoji}</span><span>${p.name}</span>`;
+            document.getElementById('story-stage-badge').textContent = 'שלב 1 מתוך 2: מה חסר?';
+
+            // Stage 1 UI
+            document.getElementById('stage-1-container').classList.remove('hidden');
+            document.getElementById('stage-2-container').classList.add('hidden');
+            document.getElementById('stage-1-story-text').innerHTML = buildHighlightedHtml(story.incomplete, story.vagueWords);
+            document.getElementById('stage-1-prompt').textContent = `מצאו ${story.missingKeys.length} פרטים שחסרים בסיפור:`;
+            document.getElementById('stage-1-feedback').classList.add('hidden');
+            document.getElementById('hint-btn').textContent = '🔍 רמז בלשי';
+
+            renderStage1KeyButtons();
+            updateSceneBlur(12, 1, '🔍 התמונה מטושטשת כי חסרים פרטים!', false);
+            document.getElementById('story-modal').classList.remove('hidden');
+
+            // Display preloaded image immediately or prioritize if still arriving
+            const imgEl = document.getElementById('story-scene-img');
+            const loader = document.getElementById('scene-loading');
+            const fallback = document.getElementById('scene-fallback');
+            fallback.classList.add('hidden');
+
+            const key = `story_${story.id}`;
+            if (memoryAssets[key]) {
+                imgEl.src = memoryAssets[key];
+                imgEl.classList.remove('hidden');
+                loader.classList.add('hidden');
+            } else {
+                imgEl.classList.add('hidden');
+                loader.classList.remove('hidden');
+                const url = await loadOrBuildAsset(key, story.scenePrompt, '16:9', false);
+                if (activeStory && activeStory.id === story.id) {
+                    loader.classList.add('hidden');
+                    if (url) {
+                        imgEl.src = url;
+                        imgEl.classList.remove('hidden');
+                    } else {
+                        document.getElementById('scene-fallback-icon').textContent = story.icon;
+                        document.getElementById('scene-fallback-title').textContent = story.title;
+                        fallback.classList.remove('hidden');
+                    }
+                }
+            }
+        }
+
+        function renderStage1KeyButtons() {
+            const grid = document.getElementById('stage-1-keys-grid');
+            grid.innerHTML = Object.entries(KEY_META).map(([key, m]) => {
+                const isFound = foundKeys.has(key);
+                return `
+                    <button onclick="handleKeyClick('${key}')" ${isFound ? 'disabled' : ''} class="btn-toy p-3 rounded-2xl border-2 flex flex-col items-center gap-1 transition ${
+                        isFound
+                            ? 'border-emerald-500 bg-gradient-to-b from-emerald-300 to-emerald-500 text-white scale-[1.03] font-black'
+                            : 'border-slate-200 bg-slate-50 text-slate-700 font-extrabold hover:bg-sky-50'
+                    }">
+                        <span class="text-2xl">${isFound ? '✅' : m.icon}</span>
+                        <span class="text-sm sm:text-base">${m.label}</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function toggleHint() {
+            SFX.click();
+            hintActive = !hintActive;
+            document.querySelectorAll('#stage-1-story-text .vague-word').forEach(s => s.classList.toggle('highlighted', hintActive));
+            document.getElementById('hint-btn').textContent = hintActive ? '🔍 הסתר רמז' : '🔍 רמז בלשי';
+        }
+
+        function handleKeyClick(key) {
+            const fb = document.getElementById('stage-1-feedback');
+            if (activeStory.missingKeys.includes(key)) {
+                SFX.correct();
+                foundKeys.add(key);
+                renderStage1KeyButtons();
+
+                // Progressive blur reduction during Stage 1 (from 12px down to 7px)
+                const progress = foundKeys.size / activeStory.missingKeys.length;
+                const newBlur = Math.round(12 - progress * 5);
+                const newFog = Math.max(0.45, 1 - progress * 0.45);
+                updateSceneBlur(newBlur, newFog, `✨ מצוין! מצאת ${foundKeys.size} מתוך ${activeStory.missingKeys.length} פרטים חסרים!`);
+
+                if (foundKeys.size === activeStory.missingKeys.length) {
+                    fb.className = 'rounded-2xl p-3 mb-2 text-center font-black text-sm sm:text-base bg-emerald-100 text-emerald-800 border-2 border-emerald-300';
+                    fb.textContent = 'כל הכבוד בלש! מצאת את כל מה שחסר! עוברים לתקן את הסיפור... 🎉';
+                    fb.classList.remove('hidden');
+                    setTimeout(enterStage2, 900);
+                } else {
+                    fb.className = 'rounded-2xl p-3 mb-2 text-center font-black text-sm sm:text-base bg-emerald-50 text-emerald-800 border border-emerald-200';
+                    fb.textContent = `יופי! באמת חסר לנו "${KEY_META[key].label}". מה עוד חסר? 🔍`;
+                    fb.classList.remove('hidden');
+                }
+            } else {
+                SFX.tryAgain();
+                fb.className = 'rounded-2xl p-3 mb-2 text-center font-black text-sm sm:text-base bg-amber-100 text-amber-900 border-2 border-amber-300';
+                fb.textContent = `המפתח "${KEY_META[key].label}" לא חסר כאן. נסה מפתח אחר או לחץ על "רמז בלשי" 🔍`;
+                fb.classList.remove('hidden');
+            }
+        }
+
+        /* ==================== STAGE 2: FIX THE STORY & GRAND REVEAL ==================== */
+        function enterStage2() {
+            document.getElementById('stage-1-container').classList.add('hidden');
+            document.getElementById('stage-2-container').classList.remove('hidden');
+            document.getElementById('stage-2-complete-box').classList.add('hidden');
+            document.getElementById('story-stage-badge').textContent = 'שלב 2 מתוך 2: מתקנים את הסיפור!';
+            renderStage2Preview();
+            renderStage2Pickers();
+        }
+
+        function getPlainFixedStory() {
+            let text = activeStory.template;
+            activeStory.slots.forEach((slot, i) => {
+                text = text.replace(`{${i}}`, filledSlots[i] || '...');
+            });
+            return text;
+        }
+
+        function renderStage2Preview() {
+            let html = activeStory.template;
+            let filledCount = 0;
+            activeStory.slots.forEach((slot, i) => {
+                const val = filledSlots[i];
+                if (val && val.trim().length > 0) filledCount++;
+                const replacement = val
+                    ? `<span class="story-slot filled">${val}</span>`
+                    : `<span class="story-slot empty">${slot.prompt}</span>`;
+                html = html.replace(`{${i}}`, replacement);
+            });
+
+            document.getElementById('stage-2-story-preview').innerHTML = html;
+
+            const total = activeStory.slots.length;
+            const completeBox = document.getElementById('stage-2-complete-box');
+
+            if (filledCount === total) {
+                const wasHidden = completeBox.classList.contains('hidden');
+                updateSceneBlur(0, 0, '✨ התמונה ברורה וחדה – כל הפרטים במקום!', true);
+                document.getElementById('compare-before').textContent = activeStory.incomplete;
+                document.getElementById('compare-after').textContent = getPlainFixedStory();
+                completeBox.classList.remove('hidden');
+                if (wasHidden) {
+                    SFX.reveal();
+                    burstMiniConfetti();
+                }
+            } else {
+                // Progressive sharpening from 7px down to 2px
+                const ratio = filledCount / total;
+                const blurPx = Math.max(2, Math.round(7 - ratio * 5));
+                const fogOp = Math.max(0.15, 0.5 - ratio * 0.35);
+                updateSceneBlur(blurPx, fogOp, `✨ התמונה מתבהרת! (${filledCount}/${total} פרטים הושלמו)`, false);
+                completeBox.classList.add('hidden');
+            }
+        }
+
+        function renderStage2Pickers() {
+            const container = document.getElementById('stage-2-pickers');
+            container.innerHTML = '';
+
+            activeStory.slots.forEach((slot, idx) => {
+                const box = document.createElement('div');
+                box.className = 'bg-slate-50 border-2 border-slate-200 rounded-2xl p-3';
+
+                const header = document.createElement('div');
+                header.className = 'flex items-center justify-between mb-2';
+                header.innerHTML = `
+                    <span class="font-black text-slate-800 text-sm sm:text-base">${slot.prompt}</span>
+                    <button onclick="toggleCustomInput(${idx})" class="text-xs font-black text-sky-700 hover:underline">✏️ אכתוב בעצמי</button>
+                `;
+                box.appendChild(header);
+
+                const pillsDiv = document.createElement('div');
+                pillsDiv.className = 'flex flex-wrap gap-2';
+                slot.options.forEach(opt => {
+                    const isSel = filledSlots[idx] === opt;
+                    const pill = document.createElement('button');
+                    pill.onclick = () => {
+                        SFX.click();
+                        filledSlots[idx] = opt;
+                        renderStage2Pickers();
+                        renderStage2Preview();
+                    };
+                    pill.className = `btn-toy px-3.5 py-2 rounded-xl font-bold text-sm sm:text-base border-2 transition ${
+                        isSel
+                            ? 'bg-gradient-to-b from-emerald-400 to-emerald-600 text-white border-emerald-700'
+                            : 'bg-white text-slate-700 border-slate-200 hover:border-sky-300'
+                    }`;
+                    pill.textContent = opt;
+                    pillsDiv.appendChild(pill);
+                });
+                box.appendChild(pillsDiv);
+
+                const customDiv = document.createElement('div');
+                customDiv.id = `custom-wrap-${idx}`;
+                customDiv.className = 'hidden mt-2 flex gap-2';
+                customDiv.innerHTML = `
+                    <input id="custom-input-${idx}" type="text" placeholder="כתבו כאן תשובה משלכם..." class="flex-1 px-3 py-1.5 rounded-xl border-2 border-sky-300 text-sm focus:outline-none focus:border-sky-500" />
+                    <button onclick="applyCustomInput(${idx})" class="btn-toy px-4 py-1.5 bg-sky-500 text-white font-black rounded-xl text-sm">אישור</button>
+                `;
+                box.appendChild(customDiv);
+                container.appendChild(box);
+            });
+        }
+
+        function toggleCustomInput(idx) {
+            SFX.click();
+            const wrap = document.getElementById(`custom-wrap-${idx}`);
+            wrap.classList.toggle('hidden');
+            if (!wrap.classList.contains('hidden')) document.getElementById(`custom-input-${idx}`).focus();
+        }
+
+        function applyCustomInput(idx) {
+            const val = document.getElementById(`custom-input-${idx}`).value.trim();
+            if (val.length > 0) {
+                SFX.click();
+                filledSlots[idx] = val;
+                renderStage2Pickers();
+                renderStage2Preview();
+            }
+        }
+
+        function completeStoryCard() {
+            SFX.star();
+            const p = players[currentPlayerIdx];
+            p.stars += 2;
+
+            solvedAlbum[activeStory.id] = {
+                story: activeStory,
+                imageUrl: memoryAssets[`story_${activeStory.id}`] || '',
+                fixedText: getPlainFixedStory()
+            };
+            updateAlbumBadge();
+
+            document.getElementById('story-modal').classList.add('hidden');
+            renderBoard();
+            renderPlayersBar();
+            showBoardToast(`🏅 כל הכבוד ${p.name}! הקלף "${activeStory.title}" נוסף לאלבום הקלפים (+2 כוכבים)!`, 'star');
+            setTimeout(nextTurn, 700);
+        }
+
+        /* ==================== COLLECTIBLE CARD ALBUM ==================== */
+        function updateAlbumBadge() {
+            document.getElementById('album-count-badge').textContent = `${Object.keys(solvedAlbum).length}/${STORIES.length}`;
+        }
+
+        function openAlbum() {
+            SFX.click();
+            const grid = document.getElementById('album-grid');
+            grid.innerHTML = STORIES.map(s => {
+                const entry = solvedAlbum[s.id];
+                if (entry) {
+                    return `
+                        <div class="rounded-2xl overflow-hidden border-2 border-amber-400 bg-gradient-to-b from-amber-50 to-white shadow-md flex flex-col">
+                            <div class="aspect-[16/10] bg-sky-100 overflow-hidden">
+                                ${entry.imageUrl ? `<img src="${entry.imageUrl}" alt="${s.title}" class="w-full h-full object-cover">` : `<div class="w-full h-full flex items-center justify-center text-4xl">${s.icon}</div>`}
+                            </div>
+                            <div class="p-2.5">
+                                <div class="font-black text-sm text-sky-900 mb-1">${s.icon} ${s.title}</div>
+                                <p class="text-[11px] text-slate-600 leading-snug">${entry.fixedText}</p>
+                            </div>
+                        </div>
+                    `;
+                }
+                return `
+                    <div class="rounded-2xl p-4 border-2 border-dashed border-slate-300 bg-slate-100/80 flex flex-col items-center justify-center text-center min-h-[145px] opacity-65">
+                        <div class="text-3xl mb-1.5">🔒</div>
+                        <div class="font-black text-xs text-slate-700">${s.title}</div>
+                        <div class="text-[11px] text-slate-500 mt-0.5">עדיין לא נפתר</div>
+                    </div>
+                `;
+            }).join('');
+            document.getElementById('album-modal').classList.remove('hidden');
+        }
+
+        function closeAlbum() {
+            SFX.click();
+            document.getElementById('album-modal').classList.add('hidden');
+        }
+
+        /* ==================== VICTORY & CONFETTI ==================== */
+        let confettiAnimId = null;
+
+        function triggerVictory() {
+            SFX.victory();
+            const p = players[currentPlayerIdx];
+            const totalStars = players.reduce((sum, pl) => sum + pl.stars, 0);
+
+            document.getElementById('victory-winner-text').textContent =
+                numPlayers === 1
+                    ? `כל הכבוד ${p.name}! הגעת לסוף המסלול והפכת לבלש סיפורים אלוף!`
+                    : `כל הכבוד! ${p.name} הגיע ראשון לגביע הבלשים!`;
+            document.getElementById('victory-stars').textContent = totalStars;
+            document.getElementById('victory-stories').textContent = Object.keys(solvedAlbum).length;
+            document.getElementById('victory-screen').classList.remove('hidden');
+            startConfetti(false);
+        }
+
+        function playAgain() {
+            stopConfetti();
+            startGame();
+        }
+
+        function burstMiniConfetti() {
+            startConfetti(true);
+            setTimeout(stopConfetti, 1800);
+        }
+
+        function startConfetti(shortBurst = false) {
+            stopConfetti();
+            const canvas = document.getElementById('confetti-canvas');
+            canvas.classList.remove('hidden');
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            const colors = ['#f59e0b', '#10b981', '#3b82f6', '#ef4444', '#a855f7', '#ec4899'];
+            const count = shortBurst ? 60 : 130;
+            const pieces = Array.from({ length: count }, () => ({
+                x: Math.random() * canvas.width,
+                y: Math.random() * -canvas.height * (shortBurst ? 0.4 : 1),
+                r: Math.random() * 6 + 4,
+                d: Math.random() * 4 + 2.5,
+                color: colors[Math.floor(Math.random() * colors.length)]
+            }));
+
+            function draw() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                pieces.forEach(p => {
+                    ctx.fillStyle = p.color;
+                    ctx.fillRect(p.x, p.y, p.r, p.r * 1.4);
+                    p.y += p.d;
+                    p.x += Math.sin(p.y * 0.03) * 1.4;
+                    if (!shortBurst && p.y > canvas.height) {
+                        p.y = -10;
+                        p.x = Math.random() * canvas.width;
+                    }
+                });
+                confettiAnimId = requestAnimationFrame(draw);
+            }
+            draw();
+        }
+
+        function stopConfetti() {
+            if (confettiAnimId) cancelAnimationFrame(confettiAnimId);
+            confettiAnimId = null;
+            document.getElementById('confetti-canvas').classList.add('hidden');
+        }
+
+        window.onload = function () {
+            bootGame();
+        };
+    </script>
+</body>
+</html>
